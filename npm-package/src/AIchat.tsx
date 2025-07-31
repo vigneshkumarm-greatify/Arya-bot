@@ -409,7 +409,7 @@ const AIchat: React.FC<AIChatProps> = ({
     }, 100);
 
     try {
-      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'https://your-project-name.up.railway.app'}/api/chat_bot_v3/${uuidv4()}`, {
+      const response = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'https://arya-backend.onrender.com'}/api/chat_bot_v3/${uuidv4()}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -510,7 +510,7 @@ const AIchat: React.FC<AIChatProps> = ({
       formData.append('chat_context_content', chatContextContent);
       formData.append('message_history', JSON.stringify(messages.slice(-5)));
 
-      const apiResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'https://your-project-name.up.railway.app'}/api/chat_bot_v3/${uuidv4()}`, {
+      const apiResponse = await fetch(`${process.env.REACT_APP_BACKEND_URL || 'https://arya-backend.onrender.com'}/api/chat_bot_v3/${uuidv4()}`, {
         method: 'POST',
         body: formData,
       });
