@@ -1,0 +1,55 @@
+{
+  "name": "@your-company/ai-chatbot-react",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AI chatbot React component with built-in OpenAI and external backend support",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "rollup -c",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0",
+    "react-dom": ">=16.8.0"
+  },
+  "dependencies": {
+    "openai": "^4.28.0",
+    "react-draggable": "^4.4.6",
+    "@heroicons/react": "^2.0.18",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.56",
+    "@types/react-dom": "^18.2.19",
+    "@types/uuid": "^9.0.8",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "rollup": "^4.12.0",
+    "@rollup/plugin-typescript": "^11.1.6",
+    "@rollup/plugin-commonjs": "^25.0.7",
+    "@rollup/plugin-node-resolve": "^15.2.3",
+    "@rollup/plugin-terser": "^0.4.4",
+    "rollup-plugin-postcss": "^4.0.2",
+    "rollup-plugin-copy": "^3.5.0",
+    "typescript": "^5.2.2",
+    "tslib": "^2.6.2",
+    "postcss": "^8.4.35",
+    "autoprefixer": "^10.4.17"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-company/standalone-chatbot.git"
+  },
+  "keywords": ["react", "chatbot", "ai", "openai", "internal"],
+  "author": "Your Company",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://npm.yourcompany.com"
+  }
+}

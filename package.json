@@ -1,0 +1,45 @@
+{
+  "name": "@yourcompany/ai-chatbot-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone AI Chatbot Component - Monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "lerna run build",
+    "dev": "lerna run dev --parallel",
+    "clean": "lerna run clean",
+    "lint": "lerna run lint",
+    "test": "lerna run test",
+    "bootstrap": "lerna bootstrap",
+    "publish": "lerna publish",
+    "version": "lerna version"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.45.0",
+    "eslint-plugin-react": "^7.33.0",
+    "eslint-plugin-react-hooks": "^4.6.0",
+    "lerna": "^7.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.0"
+  },
+  "keywords": [
+    "chatbot",
+    "ai",
+    "react",
+    "component",
+    "agno",
+    "chat",
+    "messaging"
+  ],
+  "author": "Your Company",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourcompany/ai-chatbot"
+  }
+}
