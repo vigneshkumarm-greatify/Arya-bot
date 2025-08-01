@@ -20,7 +20,7 @@ type RecordingState = 'idle' | 'recording' | 'preview';
 
 const ImprovedVoiceRecorder: React.FC<ImprovedVoiceRecorderProps> = ({
   onSendVoiceMessage,
-  disabled = false
+  disabled: _disabled = false
 }) => {
   const [recordingState, setRecordingState] = useState<RecordingState>('idle');
   const [recordingTime, setRecordingTime] = useState(0);
@@ -29,7 +29,7 @@ const ImprovedVoiceRecorder: React.FC<ImprovedVoiceRecorderProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const [waveformBars, setWaveformBars] = useState<number[]>(Array(40).fill(0));
   const [previewWaveform, setPreviewWaveform] = useState<number[]>(Array(15).fill(6));
-  const [hasPermission, setHasPermission] = useState<boolean | null>(null);
+  const [_hasPermission, setHasPermission] = useState<boolean | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);

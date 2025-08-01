@@ -11,7 +11,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import ImprovedVoiceRecorder from './components/ImprovedVoiceRecorder';
 import { OpenAIService } from './services/OpenAIService';
-import { Message, ContentItem, VoiceData, AIChatProps } from './types';
+import { Message, ContentItem, AIChatProps } from './types';
 
 const AIchat: React.FC<AIChatProps> = ({ 
   onClose,
@@ -23,18 +23,18 @@ const AIchat: React.FC<AIChatProps> = ({
   chatContext = 'general',
   chatContextContent = '',
   // Customization
-  title = 'Greatify AI',
-  subtitle = 'Online • Ready to help',
+  title: _title = 'Greatify AI',
+  subtitle: _subtitle = 'Online • Ready to help',
   welcomeMessage,
   theme: _theme = 'light',
   position: _position = 'bottom-right',
   // Features
-  enableVoice = true,
-  enableDragging = true,
-  showNewChatButton = true,
+  enableVoice: _enableVoice = true,
+  enableDragging: _enableDragging = true,
+  showNewChatButton: _showNewChatButton = true,
   // Styling
-  primaryColor = '#00773F',
-  fontFamily = 'Yellix, sans-serif',
+  primaryColor: _primaryColor = '#00773F',
+  fontFamily: _fontFamily = 'Yellix, sans-serif',
   borderRadius: _borderRadius = '12px',
   // Callbacks
   onMessageSent: _onMessageSent,
@@ -49,7 +49,7 @@ const AIchat: React.FC<AIChatProps> = ({
   const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
   const [playProgress, setPlayProgress] = useState<Record<string, number>>({});
   const [dragging, setDragging] = useState(false);
-  const [openaiService, setOpenaiService] = useState<OpenAIService | null>(null);
+  const [_openaiService, setOpenaiService] = useState<OpenAIService | null>(null);
   const [serviceType, setServiceType] = useState<'openai' | 'external' | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
@@ -383,7 +383,7 @@ const AIchat: React.FC<AIChatProps> = ({
     message?: string,
     messageType: 'text' | 'voice' = 'text',
     voiceData?: { audioBlob: Blob; duration: number; messageId: string },
-    noReply: boolean = false
+    _noReply: boolean = false
   ) => {
     // For voice messages, loading and message handling is done elsewhere
     if (messageType === 'voice' && voiceData) {

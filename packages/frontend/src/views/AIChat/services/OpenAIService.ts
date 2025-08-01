@@ -1,6 +1,5 @@
 import OpenAI from 'openai';
-import { v4 as uuidv4 } from 'uuid';
-import { Message, ContentItem, ChatResponse } from '../types';
+import { Message, ChatResponse } from '../types';
 
 export class OpenAIService {
   private openai: OpenAI;
@@ -120,9 +119,9 @@ export class OpenAIService {
   private formatMessageHistory(history: Message[], chatContext: string, chatContextContent: string) {
     const systemPrompt = this.getSystemPrompt(chatContext, chatContextContent);
     
-    const messages = [
+    const messages: Array<{role: 'system' | 'user' | 'assistant'; content: string}> = [
       {
-        role: 'system' as const,
+        role: 'system',
         content: systemPrompt
       }
     ];
@@ -139,7 +138,7 @@ export class OpenAIService {
       
       if (content) {
         messages.push({
-          role: role as 'user' | 'assistant',
+          role: role,
           content: content
         });
       }
@@ -202,6 +201,6 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
 
   // Utility method to check if API key is valid format
   static isValidApiKey(apiKey: string): boolean {
-    return apiKey && apiKey.startsWith('sk-') && apiKey.length > 20;
+    return Boolean(apiKey && apiKey.startsWith('sk-') && apiKey.length > 20);
   }
 }

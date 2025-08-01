@@ -16,4 +16,4 @@ export type {
 export { OpenAIService } from './views/AIChat/services/OpenAIService';
 
 // Styles export
-export './index.css';
+import './index.css';
