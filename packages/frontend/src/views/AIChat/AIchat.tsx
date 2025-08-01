@@ -13,34 +13,138 @@ import ImprovedVoiceRecorder from './components/ImprovedVoiceRecorder';
 import { OpenAIService } from './services/OpenAIService';
 import { Message, ContentItem, AIChatProps } from './types';
 
-const AIchat: React.FC<AIChatProps> = ({ 
-  onClose,
-  // AI Configuration (future-proof)
-  openaiApiKey,
-  aiProvider,
-  apiEndpoint,
-  // Context
-  chatContext = 'general',
-  chatContextContent = '',
-  // Customization
-  title: _title = 'Greatify AI',
-  subtitle: _subtitle = 'Online • Ready to help',
-  welcomeMessage,
-  theme: _theme = 'light',
-  position: _position = 'bottom-right',
-  // Features
-  enableVoice: _enableVoice = true,
-  enableDragging: _enableDragging = true,
-  showNewChatButton: _showNewChatButton = true,
-  // Styling
-  primaryColor: _primaryColor = '#00773F',
-  fontFamily: _fontFamily = 'Yellix, sans-serif',
-  borderRadius: _borderRadius = '12px',
-  // Callbacks
-  onMessageSent: _onMessageSent,
-  onMessageReceived: _onMessageReceived,
-  onError
-}) => {
+// Default configurations
+const defaultColors = {
+  primary: '#00773F',
+  secondary: '#00373A', 
+  accent: '#F59E0B',
+  background: '#FFFFFF',
+  surface: '#F8F9FA',
+  text: '#111827',
+  textSecondary: '#6B7280',
+  border: '#E5E7EB',
+  success: '#10B981',
+  warning: '#F59E0B',
+  error: '#EF4444'
+};
+
+const defaultGradients = {
+  header: 'linear-gradient(135deg, #00373A 0%, #00773F 100%)',
+  background: 'linear-gradient(135deg, #F8F9FA 0%, #E5E7EB 100%)',
+  button: 'linear-gradient(135deg, #00773F 0%, #059669 100%)',
+  messageUser: 'linear-gradient(135deg, #00773F 0%, #059669 100%)',
+  messageAssistant: 'linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%)'
+};
+
+const defaultSizing = {
+  width: 500,
+  height: '85vh',
+  maxWidth: '90vw',
+  maxHeight: '90vh',
+  borderRadius: '12px',
+  headerHeight: 60,
+  fontSize: '14px',
+  messageBubbleRadius: '8px'
+};
+
+const defaultPosition = {
+  x: 50,
+  y: 50,
+  defaultPosition: 'bottom-right' as const
+};
+
+const AIchat: React.FC<AIChatProps> = (props) => {
+  // Destructure props with defaults
+  const {
+    onClose,
+    // AI Configuration
+    openaiApiKey,
+    aiProvider,
+    apiEndpoint,
+    // Context
+    chatContext = 'general',
+    chatContextContent = '',
+    // Basic Customization
+    title = 'Arya AI Assistant',
+    subtitle = 'Online • Ready to help',
+    welcomeMessage,
+    placeholder = 'Type a message...',
+    theme = 'light',
+    // Visual Customization
+    colors = {},
+    gradients = {},
+    icons = {},
+    sizing = {},
+    branding = {},
+    position = {},
+    // Features
+    enableVoice = true,
+    enableDragging = true,
+    enableMinimize = false,
+    showNewChatButton = true,
+    showTimestamps = false,
+    showTypingIndicator = true,
+    showBranding = true,
+    enableSoundEffects = false,
+    // Behavior
+    autoFocus = true,
+    closeOnEscape = true,
+    savePosition = false,
+    saveHistory = false,
+    maxMessages = 100,
+    typingSpeed = 50,
+    // Styling Classes
+    className = '',
+    headerClassName = '',
+    bodyClassName = '',
+    inputClassName = '',
+    buttonClassName = '',
+    // Custom Components
+    customHeader,
+    customFooter,
+    customMessageBubble,
+    customInputArea,
+    // Callbacks
+    onMessageSent,
+    onMessageReceived,
+    onError,
+    onMinimize,
+    onMaximize,
+    onPositionChange,
+    onThemeChange
+  } = props;
+
+  // Merge configurations with defaults
+  const finalColors = { ...defaultColors, ...colors };
+  const finalGradients = { ...defaultGradients, ...gradients };
+  const finalSizing = { ...defaultSizing, ...sizing };
+  const finalPosition = { ...defaultPosition, ...position };
+
+  // CSS custom properties for dynamic theming
+  const cssVariables = {
+    '--chat-primary': finalColors.primary,
+    '--chat-secondary': finalColors.secondary,
+    '--chat-accent': finalColors.accent,
+    '--chat-background': finalColors.background,
+    '--chat-surface': finalColors.surface,
+    '--chat-text': finalColors.text,
+    '--chat-text-secondary': finalColors.textSecondary,
+    '--chat-border': finalColors.border,
+    '--chat-success': finalColors.success,
+    '--chat-warning': finalColors.warning,
+    '--chat-error': finalColors.error,
+    '--chat-gradient-header': finalGradients.header,
+    '--chat-gradient-background': finalGradients.background,
+    '--chat-gradient-button': finalGradients.button,
+    '--chat-gradient-user': finalGradients.messageUser,
+    '--chat-gradient-assistant': finalGradients.messageAssistant,
+    '--chat-width': typeof finalSizing.width === 'number' ? `${finalSizing.width}px` : finalSizing.width,
+    '--chat-height': typeof finalSizing.height === 'number' ? `${finalSizing.height}px` : finalSizing.height,
+    '--chat-border-radius': finalSizing.borderRadius,
+    '--chat-header-height': typeof finalSizing.headerHeight === 'number' ? `${finalSizing.headerHeight}px` : finalSizing.headerHeight,
+    '--chat-font-size': finalSizing.fontSize,
+    '--chat-bubble-radius': finalSizing.messageBubbleRadius
+  } as React.CSSProperties;
   // State management
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>('');
@@ -197,9 +301,26 @@ const AIchat: React.FC<AIChatProps> = ({
     setDragging(true);
   };
 
-  const handleStop = () => {
+  const handleStop = (e: any, data: any) => {
     setDragging(false);
+    if (onPositionChange) {
+      onPositionChange({ x: data.x, y: data.y });
+    }
   };
+
+  // ESC key handler
+  useEffect(() => {
+    if (closeOnEscape) {
+      const handleEscKey = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          onClose();
+        }
+      };
+
+      document.addEventListener('keydown', handleEscKey);
+      return () => document.removeEventListener('keydown', handleEscKey);
+    }
+  }, [closeOnEscape, onClose]);
 
   // Prevent body scroll when hovering over modal
   useEffect(() => {
@@ -799,57 +920,102 @@ const AIchat: React.FC<AIChatProps> = ({
       handle=".draggable-handle"
       cancel=".no-drag"
       bounds="parent" 
-      defaultPosition={{ x: 0, y: 0 }}
+      defaultPosition={{ x: finalPosition.x, y: finalPosition.y }}
+      disabled={!enableDragging}
     >
       <div 
-        className={`fixed z-[999999] bottom-14 right-5 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`} 
-        style={{ fontFamily: 'Yellix, sans-serif' }}
+        className={`fixed z-[999999] bottom-14 right-5 ${dragging ? 'cursor-grabbing' : enableDragging ? 'cursor-grab' : ''} ${className}`} 
+        style={{ 
+          ...cssVariables,
+          fontFamily: finalSizing.fontSize || 'Yellix, sans-serif'
+        }}
         id="ai-chat-modal"
       >
-        <div className="w-[500px] min-h-[400px] h-[85vh] relative">
-          <div className="h-full w-full flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-GreatifyNeutral-200/50 bg-white">
+        <div 
+          className="min-h-[400px] relative"
+          style={{
+            width: cssVariables['--chat-width'],
+            height: cssVariables['--chat-height'],
+            maxWidth: finalSizing.maxWidth,
+            maxHeight: finalSizing.maxHeight
+          }}
+        >
+          <div 
+            className="h-full w-full flex flex-col overflow-hidden shadow-2xl border border-GreatifyNeutral-200/50"
+            style={{
+              borderRadius: cssVariables['--chat-border-radius'],
+              backgroundColor: cssVariables['--chat-background']
+            }}
+          >
             {/* Header */}
-            <div
-              style={{
-                background: 'linear-gradient(135deg, #00373A 0%, #00773F 100%)',
-                boxShadow: '0 4px 30px rgba(0, 55, 58, 0.1)',
-              }}
-              className="flex items-center justify-between px-4 py-3 relative z-10 draggable-handle"
-            >
-              <div className="flex items-center gap-3">
-                <div className="relative">
-                  <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-xl flex items-center justify-center">
-                    <ChatBubbleLeftIcon className="h-5 w-5 text-white" />
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-GreatifyGreen-500 rounded-full border-2 border-white"></div>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-white/90 text-base font-semibold">
-                    Greatify AI
-                    {chatContext === 'liveexam' && (
-                      <span className="text-white/60 text-xs ml-2">• Exam Mode</span>
+            {customHeader || (
+              <div
+                style={{
+                  background: cssVariables['--chat-gradient-header'],
+                  boxShadow: '0 4px 30px rgba(0, 55, 58, 0.1)',
+                  height: cssVariables['--chat-header-height']
+                }}
+                className={`flex items-center justify-between px-4 py-3 relative z-10 ${enableDragging ? 'draggable-handle' : ''} ${headerClassName}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    {branding?.logo ? (
+                      typeof branding.logo === 'string' ? (
+                        <img src={branding.logo} alt="Logo" className="w-8 h-8 rounded-lg" />
+                      ) : (
+                        branding.logo
+                      )
+                    ) : (
+                      <div className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-xl flex items-center justify-center">
+                        {icons.assistant || <ChatBubbleLeftIcon className="h-5 w-5 text-white" />}
+                      </div>
                     )}
-                  </span>
-                  <span className="text-white/60 text-[11px]">Online • Ready to help</span>
+                    <div className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white"
+                         style={{ backgroundColor: cssVariables['--chat-success'] }}></div>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-white/90 text-base font-semibold">
+                      {branding?.brandName || title}
+                      {chatContext === 'liveexam' && (
+                        <span className="text-white/60 text-xs ml-2">• Exam Mode</span>
+                      )}
+                    </span>
+                    <span className="text-white/60 text-[11px]">
+                      {branding?.brandSubtitle || subtitle}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {showNewChatButton && messages.length > 0 && (
+                    <button
+                      onClick={handleNewChat}
+                      className="bg-white/10 backdrop-blur-sm font-medium text-sm text-white py-1 px-3 rounded-md hover:bg-white/20 transition-all duration-200 no-drag"
+                    >
+                      {icons.newChat ? (
+                        typeof icons.newChat === 'string' ? icons.newChat : icons.newChat
+                      ) : (
+                        'New Chat'
+                      )}
+                    </button>
+                  )}
+                  {enableMinimize && (
+                    <button
+                      onClick={onMinimize}
+                      className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 transition-all duration-200 no-drag"
+                    >
+                      {icons.minimize || <span className="text-white text-sm">−</span>}
+                    </button>
+                  )}
+                  <button
+                    onClick={onClose}
+                    className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 transition-all duration-200 no-drag"
+                    style={{ color: cssVariables['--chat-success'] }}
+                  >
+                    {icons.close || <XMarkIcon className="h-5 w-5 stroke-2" />}
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                {messages.length > 0 && (
-                  <button
-                    onClick={handleNewChat}
-                    className="bg-white/10 backdrop-blur-sm font-medium text-sm text-white py-1 px-3 rounded-md hover:bg-white/20 transition-all duration-200 no-drag"
-                  >
-                    New Chat
-                  </button>
-                )}
-                <button
-                  onClick={onClose}
-                  className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 text-GreatifyGreen-500 transition-all duration-200 no-drag"
-                >
-                  <XMarkIcon className="h-5 w-5 stroke-GreatifyGreen-500 stroke-2" />
-                </button>
-              </div>
-            </div>
+            )}
 
             {/* Messages - Exact ExamX layout */}
             <div 
@@ -985,48 +1151,79 @@ const AIchat: React.FC<AIChatProps> = ({
 
             {/* Input - Exact ExamX styling */}
             <div className="p-4 border-t border-GreatifyNeutral-200/50 relative bg-white sticky bottom-0">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendMessage();
-                }}
-                className="flex items-center bg-gray-100 rounded-lg px-2 py-1 border border-gray-300"
-              >
-                <textarea
-                  ref={inputRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  className="flex-1 bg-transparent border-none py-2 px-2 text-sm resize-none min-h-8 max-h-20 overflow-y-auto focus:outline-none text-GreatifyNeutral-900 placeholder-GreatifyNeutral-400 no-drag"
-                  placeholder="Type a message..."
-                  rows={1}
-                  disabled={loading}
-                />
-                <div className="flex items-center justify-center gap-2 pl-2">
-                  <button
-                    type="button"
-                    className="w-8 h-8 rounded-md flex items-center justify-center text-GreatifyNeutral-500 hover:bg-GreatifyNeutral-200/50 transition-all duration-200 no-drag"
-                    onClick={() => setShowVoiceRecorder(true)}
+              {customInputArea || (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendMessage();
+                  }}
+                  className={`flex items-center rounded-lg px-2 py-1 border ${inputClassName}`}
+                  style={{
+                    backgroundColor: cssVariables['--chat-surface'],
+                    borderColor: cssVariables['--chat-border']
+                  }}
+                >
+                  <textarea
+                    ref={inputRef}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    className="flex-1 bg-transparent border-none py-2 px-2 text-sm resize-none min-h-8 max-h-20 overflow-y-auto focus:outline-none no-drag"
+                    style={{
+                      color: cssVariables['--chat-text'],
+                      fontSize: cssVariables['--chat-font-size']
+                    }}
+                    placeholder={placeholder}
+                    rows={1}
                     disabled={loading}
-                  >
-                    <MicrophoneIcon className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!input.trim() || loading}
-                    className="w-8 h-8 rounded-md flex items-center justify-center bg-GreatifyGreen-600 text-white hover:opacity-90 transition-all duration-200 no-drag disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <PaperAirplaneIcon className="h-4 w-4" />
-                  </button>
-                </div>
-              </form>
+                    autoFocus={autoFocus}
+                  />
+                  <div className="flex items-center justify-center gap-2 pl-2">
+                    {enableVoice && (
+                      <button
+                        type="button"
+                        className={`w-8 h-8 rounded-md flex items-center justify-center transition-all duration-200 no-drag ${buttonClassName}`}
+                        style={{
+                          color: cssVariables['--chat-text-secondary'],
+                          backgroundColor: 'transparent'
+                        }}
+                        onClick={() => setShowVoiceRecorder(true)}
+                        disabled={loading}
+                      >
+                        {icons.microphone || <MicrophoneIcon className="h-4 w-4" />}
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={!input.trim() || loading}
+                      className={`w-8 h-8 rounded-md flex items-center justify-center text-white hover:opacity-90 transition-all duration-200 no-drag disabled:opacity-50 disabled:cursor-not-allowed ${buttonClassName}`}
+                      style={{
+                        background: cssVariables['--chat-gradient-button']
+                      }}
+                    >
+                      {icons.send || <PaperAirplaneIcon className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {/* Voice Recorder */}
-              {showVoiceRecorder && (
+              {enableVoice && showVoiceRecorder && (
                 <ImprovedVoiceRecorder
                   onSendVoiceMessage={handleSendVoiceMessage}
                   disabled={loading}
                 />
+              )}
+
+              {/* Custom Footer or Branding */}
+              {(customFooter || (showBranding && (branding?.footerText || branding?.watermark))) && (
+                <div className="mt-2 text-center">
+                  {customFooter || (
+                    <div className="text-xs" style={{ color: cssVariables['--chat-text-secondary'] }}>
+                      {branding?.footerText || branding?.watermark}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>

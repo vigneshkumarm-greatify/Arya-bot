@@ -63,7 +63,71 @@ export interface VoiceResponse {
   error?: string;
 }
 
-// Enhanced props for future-proof usage
+// Customization interfaces
+export interface ChatColors {
+  primary?: string;
+  secondary?: string;
+  accent?: string;
+  background?: string;
+  surface?: string;
+  text?: string;
+  textSecondary?: string;
+  border?: string;
+  success?: string;
+  warning?: string;
+  error?: string;
+}
+
+export interface ChatGradients {
+  header?: string;
+  background?: string;
+  button?: string;
+  messageUser?: string;
+  messageAssistant?: string;
+}
+
+export interface ChatIcons {
+  close?: string | React.ReactElement;
+  minimize?: string | React.ReactElement;
+  send?: string | React.ReactElement;
+  microphone?: string | React.ReactElement;
+  microphoneActive?: string | React.ReactElement;
+  newChat?: string | React.ReactElement;
+  user?: string | React.ReactElement;
+  assistant?: string | React.ReactElement;
+  play?: string | React.ReactElement;
+  pause?: string | React.ReactElement;
+  stop?: string | React.ReactElement;
+  delete?: string | React.ReactElement;
+}
+
+export interface ChatSizing {
+  width?: string | number;
+  height?: string | number;
+  maxWidth?: string | number;
+  maxHeight?: string | number;
+  borderRadius?: string;
+  headerHeight?: string | number;
+  fontSize?: string;
+  messageBubbleRadius?: string;
+}
+
+export interface ChatBranding {
+  logo?: string | React.ReactElement;
+  logoPosition?: 'left' | 'center' | 'right';
+  brandName?: string;
+  brandSubtitle?: string;
+  footerText?: string;
+  watermark?: string;
+}
+
+export interface ChatPosition {
+  x?: number;
+  y?: number;
+  defaultPosition?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center';
+}
+
+// Enhanced props for complete customization
 export interface AIChatProps {
   // Required
   onClose: () => void;
@@ -77,25 +141,58 @@ export interface AIChatProps {
   chatContext?: 'general' | 'liveexam' | 'support';
   chatContextContent?: string;
   
-  // Customization
+  // Basic Customization
   title?: string;
   subtitle?: string;
   welcomeMessage?: string;
-  theme?: 'light' | 'dark';
-  position?: 'bottom-right' | 'bottom-left' | 'center';
+  placeholder?: string;
+  theme?: 'light' | 'dark' | 'auto';
+  
+  // Visual Customization
+  colors?: ChatColors;
+  gradients?: ChatGradients;
+  icons?: ChatIcons;
+  sizing?: ChatSizing;
+  branding?: ChatBranding;
+  position?: ChatPosition;
   
   // Features
   enableVoice?: boolean;
   enableDragging?: boolean;
+  enableMinimize?: boolean;
   showNewChatButton?: boolean;
+  showTimestamps?: boolean;
+  showTypingIndicator?: boolean;
+  showBranding?: boolean;
+  enableSoundEffects?: boolean;
   
-  // Styling
-  primaryColor?: string;
-  fontFamily?: string;
-  borderRadius?: string;
+  // Behavior
+  autoFocus?: boolean;
+  closeOnEscape?: boolean;
+  savePosition?: boolean;
+  saveHistory?: boolean;
+  maxMessages?: number;
+  typingSpeed?: number;
+  
+  // Styling Classes (for advanced customization)
+  className?: string;
+  headerClassName?: string;
+  bodyClassName?: string;
+  inputClassName?: string;
+  buttonClassName?: string;
+  
+  // Custom Components (for complete control)
+  customHeader?: React.ReactElement;
+  customFooter?: React.ReactElement;
+  customMessageBubble?: (message: Message) => React.ReactElement;
+  customInputArea?: React.ReactElement;
   
   // Callbacks
   onMessageSent?: (message: string) => void;
   onMessageReceived?: (message: any) => void;
   onError?: (error: string) => void;
+  onMinimize?: () => void;
+  onMaximize?: () => void;
+  onPositionChange?: (position: { x: number; y: number }) => void;
+  onThemeChange?: (theme: string) => void;
 }

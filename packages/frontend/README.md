@@ -6,11 +6,17 @@ AI chatbot React component with built-in OpenAI integration, voice messages, and
 
 - 🤖 **Built-in OpenAI Integration** - Direct API integration with GPT-4
 - 🎤 **Voice Messages** - Record, preview, and send voice messages with Whisper transcription
-- 🎨 **Modern Design System** - Complete color palette and styling consistency
+- 🎨 **Fully Customizable** - Colors, gradients, icons, sizing, and branding
 - 📱 **Responsive UI** - Works on desktop and mobile devices
 - 🚀 **TypeScript Support** - Full type safety and IntelliSense
 - 🔄 **Real-time Chat** - Smooth typing animations and loading states
 - 🎯 **Context-Aware** - Support for exam, support, and general contexts
+- 🎛️ **Feature Toggles** - Enable/disable voice, dragging, minimize, etc.
+- 🏗️ **Custom Components** - Replace header, footer, messages, and input areas
+- 🎪 **Multiple Themes** - Light, dark, and auto theme support
+- 📍 **Flexible Positioning** - Draggable with position callbacks
+- ⌨️ **Keyboard Shortcuts** - ESC to close, Enter to send
+- 🏷️ **White Label Ready** - Custom branding and logo support
 
 ## 📦 Installation
 
@@ -81,15 +87,62 @@ function App() {
 
 ### Props
 
+#### Core Props
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
 | `onClose` | `() => void` | ✅ | - | Callback when chat is closed |
 | `openaiApiKey` | `string` | ✅ | - | OpenAI API key for GPT integration |
-| `title` | `string` | ❌ | "AI Assistant" | Chat window title |
-| `chatContext` | `"general" \| "liveexam" \| "support"` | ❌ | "general" | Chat context for different behaviors |
-| `chatContextContent` | `string` | ❌ | - | JSON string with context-specific data |
-| `position` | `{ x: number, y: number }` | ❌ | `{ x: 50, y: 50 }` | Initial position of chat window |
-| `onError` | `(error: string) => void` | ❌ | - | Error callback function |
+| `title` | `string` | ❌ | "Arya AI Assistant" | Chat window title |
+| `subtitle` | `string` | ❌ | "Online • Ready to help" | Chat window subtitle |
+| `chatContext` | `"general" \| "liveexam" \| "support"` | ❌ | "general" | Chat context for behavior |
+| `placeholder` | `string` | ❌ | "Type a message..." | Input placeholder text |
+
+#### Visual Customization
+| Prop | Type | Description |
+|------|------|-------------|
+| `colors` | `ChatColors` | Custom color scheme (primary, secondary, etc.) |
+| `gradients` | `ChatGradients` | Custom gradients (header, buttons, messages) |
+| `icons` | `ChatIcons` | Custom icons (close, send, microphone, etc.) |
+| `sizing` | `ChatSizing` | Custom dimensions (width, height, borderRadius) |
+| `branding` | `ChatBranding` | Logo, brand name, footer text |
+| `position` | `ChatPosition` | Initial position and placement |
+
+#### Feature Controls
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `enableVoice` | `boolean` | `true` | Enable voice recording |
+| `enableDragging` | `boolean` | `true` | Allow window dragging |
+| `enableMinimize` | `boolean` | `false` | Show minimize button |
+| `showNewChatButton` | `boolean` | `true` | Show new chat button |
+| `showTimestamps` | `boolean` | `false` | Show message timestamps |
+| `showTypingIndicator` | `boolean` | `true` | Show typing animation |
+| `showBranding` | `boolean` | `true` | Show footer branding |
+
+#### Behavior Controls
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `autoFocus` | `boolean` | `true` | Auto-focus input on open |
+| `closeOnEscape` | `boolean` | `true` | Close on ESC key |
+| `savePosition` | `boolean` | `false` | Remember window position |
+| `maxMessages` | `number` | `100` | Maximum message history |
+| `typingSpeed` | `number` | `50` | Typing animation speed (ms) |
+
+#### Custom Components
+| Prop | Type | Description |
+|------|------|-------------|
+| `customHeader` | `React.ReactElement` | Replace entire header |
+| `customFooter` | `React.ReactElement` | Custom footer content |
+| `customMessageBubble` | `(message: Message) => React.ReactElement` | Custom message renderer |
+| `customInputArea` | `React.ReactElement` | Replace input area |
+
+#### Styling Classes
+| Prop | Type | Description |
+|------|------|-------------|
+| `className` | `string` | Main container class |
+| `headerClassName` | `string` | Header container class |
+| `bodyClassName` | `string` | Message area class |
+| `inputClassName` | `string` | Input form class |
+| `buttonClassName` | `string` | Button elements class |
 
 ### Types
 
@@ -147,6 +200,106 @@ import type {
   openaiApiKey="sk-your-api-key"
   position={{ x: 100, y: 100 }}
   title="Custom Chat"
+/>
+```
+
+### Full Customization Example
+```jsx
+<AIChat 
+  onClose={() => setShowChat(false)}
+  openaiApiKey="sk-your-api-key"
+  title="Custom AI Assistant"
+  subtitle="Powered by Your Company"
+  placeholder="Ask me anything..."
+  
+  // Custom colors
+  colors={{
+    primary: '#007bff',
+    secondary: '#6c757d',
+    accent: '#ffc107',
+    background: '#f8f9fa',
+    text: '#212529'
+  }}
+  
+  // Custom gradients
+  gradients={{
+    header: 'linear-gradient(135deg, #007bff 0%, #0056b3 100%)',
+    button: 'linear-gradient(135deg, #007bff 0%, #0056b3 100%)'
+  }}
+  
+  // Custom sizing
+  sizing={{
+    width: 400,
+    height: '80vh',
+    borderRadius: '16px',
+    fontSize: '16px'
+  }}
+  
+  // Custom branding
+  branding={{
+    logo: '/your-logo.png',
+    brandName: 'Your Company AI',
+    footerText: 'Powered by Your Company © 2025'
+  }}
+  
+  // Feature controls
+  enableVoice={true}
+  enableDragging={true}
+  showNewChatButton={true}
+  showBranding={true}
+  
+  // Behavior
+  autoFocus={true}
+  closeOnEscape={true}
+  maxMessages={50}
+  
+  // Callbacks
+  onPositionChange={(pos) => console.log('New position:', pos)}
+  onError={(error) => console.error('Chat error:', error)}
+/>
+```
+
+### Icon Customization
+```jsx
+import { 
+  XMarkIcon, 
+  PaperAirplaneIcon, 
+  MicrophoneIcon 
+} from '@heroicons/react/24/outline';
+
+<AIChat 
+  onClose={() => setShowChat(false)}
+  openaiApiKey="sk-your-api-key"
+  icons={{
+    close: <XMarkIcon className="h-5 w-5" />,
+    send: <PaperAirplaneIcon className="h-4 w-4" />,
+    microphone: <MicrophoneIcon className="h-4 w-4" />,
+    // Or use image URLs
+    assistant: '/custom-assistant-icon.svg'
+  }}
+/>
+```
+
+### Custom Components
+```jsx
+const CustomHeader = () => (
+  <div className="flex items-center justify-between p-4 bg-blue-600 text-white">
+    <h3>My Custom Chat</h3>
+    <button onClick={() => setShowChat(false)}>×</button>
+  </div>
+);
+
+const CustomFooter = () => (
+  <div className="text-center p-2 text-xs text-gray-500">
+    © 2025 Your Company - AI Assistant
+  </div>
+);
+
+<AIChat 
+  onClose={() => setShowChat(false)}
+  openaiApiKey="sk-your-api-key"
+  customHeader={<CustomHeader />}
+  customFooter={<CustomFooter />}
 />
 ```
 
