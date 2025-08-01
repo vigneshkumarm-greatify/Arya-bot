@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Draggable from 'react-draggable';
 import { 
   XMarkIcon, 
@@ -26,8 +26,8 @@ const AIchat: React.FC<AIChatProps> = ({
   title = 'Greatify AI',
   subtitle = 'Online • Ready to help',
   welcomeMessage,
-  theme = 'light',
-  position = 'bottom-right',
+  theme: _theme = 'light',
+  position: _position = 'bottom-right',
   // Features
   enableVoice = true,
   enableDragging = true,
@@ -35,10 +35,10 @@ const AIchat: React.FC<AIChatProps> = ({
   // Styling
   primaryColor = '#00773F',
   fontFamily = 'Yellix, sans-serif',
-  borderRadius = '12px',
+  borderRadius: _borderRadius = '12px',
   // Callbacks
-  onMessageSent,
-  onMessageReceived,
+  onMessageSent: _onMessageSent,
+  onMessageReceived: _onMessageReceived,
   onError
 }) => {
   // State management
@@ -52,6 +52,7 @@ const AIchat: React.FC<AIChatProps> = ({
   const [openaiService, setOpenaiService] = useState<OpenAIService | null>(null);
   const [serviceType, setServiceType] = useState<'openai' | 'external' | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
+  const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
   
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -61,14 +62,14 @@ const AIchat: React.FC<AIChatProps> = ({
   const typingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Auto-scroll functionality exactly like ExamX
-  const scrollToBottom = (smooth: boolean = true) => {
+  const scrollToBottom = useCallback((smooth: boolean = true) => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({
         behavior: smooth ? 'smooth' : 'auto',
         block: 'end',
       });
     }
-  };
+  }, []);
 
   // Check if user is near bottom of scroll area
   const isNearBottom = (): boolean => {
@@ -152,14 +153,7 @@ const AIchat: React.FC<AIChatProps> = ({
     }
   }, [openaiApiKey, aiProvider, apiEndpoint, onError]);
 
-  // Initialize with welcome message
-  useEffect(() => {
-    if (serviceType && !initError) {
-      initializeChat();
-    }
-  }, [serviceType, initError, chatContext, chatContextContent]);
-
-  const initializeChat = () => {
+  const initializeChat = useCallback(() => {
     const getDefaultWelcomeMessage = () => {
       if (chatContext === 'liveexam') {
         return "I'm here to help you with your exam. Feel free to ask for hints or clarifications!";
@@ -189,7 +183,14 @@ const AIchat: React.FC<AIChatProps> = ({
     setTimeout(() => {
       scrollToBottom(false); // Instant scroll for initial load
     }, 100);
-  };
+  }, [chatContext, chatContextContent, welcomeMessage, scrollToBottom]);
+
+  // Initialize with welcome message
+  useEffect(() => {
+    if (serviceType && !initError) {
+      initializeChat();
+    }
+  }, [serviceType, initError, initializeChat]);
 
   // Handle dragging states
   const handleStart = () => {
@@ -377,9 +378,94 @@ const AIchat: React.FC<AIChatProps> = ({
     };
   }, []);
 
-  // Send text message
-  const sendMessage = async () => {
-    if (!input.trim() || loading) return;
+  // Send message - handles both text and voice messages like ExamX
+  const sendMessage = async (
+    message?: string,
+    messageType: 'text' | 'voice' = 'text',
+    voiceData?: { audioBlob: Blob; duration: number; messageId: string },
+    noReply: boolean = false
+  ) => {
+    // For voice messages, loading and message handling is done elsewhere
+    if (messageType === 'voice' && voiceData) {
+      // Add assistant message placeholder immediately to show loading dots
+      const assistantPlaceholder: Message = {
+        id: uuidv4(),
+        type: 'assistant',
+        content: [], // Empty content will show loading dots
+        isComplete: false,
+        timestamp: Date.now(),
+        chatContext: chatContext,
+        chatContextContent: chatContextContent
+      };
+
+      setMessages(prev => [...prev, assistantPlaceholder]);
+      setLoading(true);
+
+      try {
+        // Simulate voice message API call
+        const formData = new FormData();
+        formData.append('message', voiceData.audioBlob, `voice_${voiceData.messageId}.webm`);
+        formData.append('duration', voiceData.duration.toString());
+        formData.append('chat_context', chatContext);
+        formData.append('chat_context_content', chatContextContent);
+        formData.append('message_history', JSON.stringify(messages.slice(-5)));
+
+        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/chat_bot_v3/${uuidv4()}`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to send voice message');
+        }
+
+        const result = await response.json();
+        
+        if (result.success && result.message) {
+          // Update the placeholder message with actual ID
+          setMessages(prev => {
+            const newMessages = [...prev];
+            const lastIndex = newMessages.length - 1;
+            if (lastIndex >= 0 && newMessages[lastIndex].type === 'assistant') {
+              newMessages[lastIndex].id = result.message.id;
+              newMessages[lastIndex].timestamp = result.message.timestamp;
+            }
+            return newMessages;
+          });
+
+          // Start typing animation with the actual content
+          await simulateTyping([{ type: 'text', content: result.message.content || "I've received your voice message. How else can I help you?" }]);
+        } else {
+          setLoading(false);
+          throw new Error(result.error || 'Failed to get response');
+        }
+      } catch (error) {
+        console.error('Error sending voice message:', error);
+        setLoading(false);
+        
+        // Update the placeholder message with error content
+        setMessages(prev => {
+          const newMessages = [...prev];
+          const lastIndex = newMessages.length - 1;
+          if (lastIndex >= 0 && newMessages[lastIndex].type === 'assistant') {
+            newMessages[lastIndex] = {
+              ...newMessages[lastIndex],
+              content: [{
+                type: 'text',
+                content: 'Sorry, I encountered an error processing your voice message. Please try again.'
+              }],
+              isComplete: true
+            };
+          }
+          return newMessages;
+        });
+      }
+      return;
+    }
+
+    // Handle text messages
+    const messageText = message || input.trim();
+    if (!messageText || loading) return;
 
     // Clear any ongoing typing simulation
     if (typingIntervalRef.current) {
@@ -396,11 +482,22 @@ const AIchat: React.FC<AIChatProps> = ({
       }],
       isComplete: true,
       timestamp: Date.now(),
-      chatContext: currentChatContext,
-      chatContextContent: currentChatContextContent
+      chatContext: chatContext,
+      chatContextContent: chatContextContent
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    // Add assistant message placeholder immediately to show loading dots
+    const assistantPlaceholder: Message = {
+      id: uuidv4(),
+      type: 'assistant',
+      content: [], // Empty content will show loading dots
+      isComplete: false,
+      timestamp: Date.now(),
+      chatContext: chatContext,
+      chatContextContent: chatContextContent
+    };
+
+    setMessages(prev => [...prev, userMessage, assistantPlaceholder]);
     setInput('');
     setLoading(true);
 
@@ -417,8 +514,8 @@ const AIchat: React.FC<AIChatProps> = ({
         },
         body: JSON.stringify({
           message: input.trim(),
-          chat_context: currentChatContext,
-          chat_context_content: currentChatContextContent,
+          chat_context: chatContext,
+          chat_context_content: chatContextContent,
           message_history: messages.slice(-5) // Last 5 messages for context
         }),
       });
@@ -431,19 +528,16 @@ const AIchat: React.FC<AIChatProps> = ({
       const result = await response.json();
       
       if (result.success && result.message) {
-        // Create assistant message placeholder for typing effect
-        const assistantMessage: Message = {
-          id: result.message.id,
-          type: 'assistant',
-          content: [], // Start with empty content for typing effect
-          isComplete: false,
-          timestamp: result.message.timestamp,
-          chatContext: currentChatContext,
-          chatContextContent: currentChatContextContent
-        };
-
-        // Add placeholder message
-        setMessages(prev => [...prev, assistantMessage]);
+        // Update the placeholder message with actual ID
+        setMessages(prev => {
+          const newMessages = [...prev];
+          const lastIndex = newMessages.length - 1;
+          if (lastIndex >= 0 && newMessages[lastIndex].type === 'assistant') {
+            newMessages[lastIndex].id = result.message.id;
+            newMessages[lastIndex].timestamp = result.message.timestamp;
+          }
+          return newMessages;
+        });
 
         // Start typing animation with the actual content
         await simulateTyping(result.message.content);
@@ -455,154 +549,181 @@ const AIchat: React.FC<AIChatProps> = ({
       console.error('Error sending message:', error);
       setLoading(false);
       
-      // Add error message
-      const errorMessage: Message = {
-        id: uuidv4(),
-        type: 'assistant',
-        content: [{
-          type: 'text',
-          content: 'Sorry, I encountered an error. Please try again.'
-        }],
-        isComplete: true,
-        timestamp: Date.now()
-      };
-      
-      setMessages(prev => [...prev, errorMessage]);
+      // Update the placeholder message with error content
+      setMessages(prev => {
+        const newMessages = [...prev];
+        const lastIndex = newMessages.length - 1;
+        if (lastIndex >= 0 && newMessages[lastIndex].type === 'assistant') {
+          newMessages[lastIndex] = {
+            ...newMessages[lastIndex],
+            content: [{
+              type: 'text',
+              content: 'Sorry, I encountered an error. Please try again.'
+            }],
+            isComplete: true
+          };
+        }
+        return newMessages;
+      });
     }
   };
 
-  // Handle voice recording completion
-  const handleVoiceRecordingComplete = async (voiceData: VoiceData) => {
+  // Handle voice message from improved recorder - ExamX implementation
+  const handleSendVoiceMessage = (audioBlob: Blob | null, duration: number) => {
+    // Close the modal first
     setShowVoiceRecorder(false);
-    
-    const userMessage: Message = {
-      id: uuidv4(),
+
+    // If audioBlob is null, it means the user canceled
+    if (!audioBlob) {
+      console.log('🎤 Voice recording canceled');
+      return;
+    }
+
+    console.log('🎤 Received voice message:', { size: audioBlob.size, duration });
+
+    // Create voice message with unique ID
+    const audioUrl = URL.createObjectURL(audioBlob);
+    const messageId = `voice_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+    const newVoiceMessage: Message = {
+      id: messageId,
       type: 'user',
-      content: [{
-        type: 'text',
-        content: voiceData.transcription || 'Voice message'
-      }],
+      content: [],
       isComplete: true,
-      voiceData: {
-        ...voiceData,
-        status: 'uploading'
-      },
       timestamp: Date.now(),
-      chatContext: currentChatContext,
-      chatContextContent: currentChatContextContent
+      voiceData: {
+        duration: duration,
+        audioUrl: audioUrl,
+        progress: 0,
+        status: 'completed',
+        transcription: undefined,
+      } as any,
     };
 
-    setMessages(prev => [...prev, userMessage]);
-    setLoading(true);
+    setMessages((prev) => [...prev, newVoiceMessage]);
+    setPlayProgress((prev) => ({ ...prev, [messageId]: 0 }));
 
     // Immediately scroll to bottom when user sends a voice message
     setTimeout(() => {
       scrollToBottom(true);
     }, 100);
 
-    try {
-      // Convert audio URL to blob
-      const response = await fetch(voiceData.audioUrl);
-      const audioBlob = await response.blob();
-      
-      const formData = new FormData();
-      formData.append('message', audioBlob, 'voice.webm');
-      formData.append('chat_context', currentChatContext);
-      formData.append('chat_context_content', currentChatContextContent);
-      formData.append('message_history', JSON.stringify(messages.slice(-5)));
-
-      const apiResponse = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/chat_bot_v3/${uuidv4()}`, {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!apiResponse.ok) {
-        throw new Error('Failed to send voice message');
-      }
-
-      const result = await apiResponse.json();
-
-      // Update voice message status
-      setMessages(prev => prev.map(msg => 
-        msg.id === userMessage.id 
-          ? { ...msg, voiceData: { ...msg.voiceData!, status: 'completed' } }
-          : msg
-      ));
-
-      if (result.success && result.message) {
-        // Create assistant message placeholder for typing effect
-        const assistantMessage: Message = {
-          id: result.message.id,
-          type: 'assistant',
-          content: [], // Start with empty content for typing effect
-          isComplete: false,
-          timestamp: result.message.timestamp,
-          chatContext: currentChatContext,
-          chatContextContent: currentChatContextContent
-        };
-
-        // Add placeholder message
-        setMessages(prev => [...prev, assistantMessage]);
-
-        // Start typing animation with the actual content
-        await simulateTyping(result.message.content);
-      }
-    } catch (error) {
-      console.error('Error sending voice message:', error);
-      setLoading(false);
-      
-      // Update voice message status to failed
-      setMessages(prev => prev.map(msg => 
-        msg.id === userMessage.id 
-          ? { ...msg, voiceData: { ...msg.voiceData!, status: 'failed' } }
-          : msg
-      ));
-    }
+    // Send voice message using unified sendMessage function
+    sendMessage('', 'voice', { audioBlob, duration, messageId });
   };
 
-  // Toggle voice message playback
-  const toggleVoicePlayback = (messageId: string) => {
-    const message = messages.find(m => m.id === messageId);
-    if (!message?.voiceData) return;
+  // Toggle voice message playback - Exact ExamX implementation
+  const togglePlayVoiceMessage = (messageId: string): void => {
+    console.log('🔊 Toggle play voice message, messageId:', messageId);
+    console.log('🔊 Currently playing:', playing);
 
     if (playing === messageId) {
-      // Pause
+      console.log('⏸️ Pausing currently playing audio');
+      // Pause current audio
+      if (currentAudio) {
+        console.log('⏸️ Pausing audio element');
+        currentAudio.pause();
+      }
       setPlaying(null);
       if (playbackIntervalRef.current) {
         clearInterval(playbackIntervalRef.current);
       }
     } else {
-      // Play
-      setPlaying(messageId);
-      
+      console.log('▶️ Starting new audio playback');
+
+      // Stop any currently playing audio
+      if (currentAudio) {
+        console.log('⏹️ Stopping previous audio');
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+      if (playing !== null && playbackIntervalRef.current) {
+        clearInterval(playbackIntervalRef.current);
+      }
+
+      // Find the specific voice message by ID
+      console.log('🔍 Looking for message with ID:', messageId);
+      console.log('🔍 Total messages:', messages.length);
+
+      const message = messages.find((msg) => msg.id === messageId);
+      console.log('🔍 Found message:', message);
+
+      if (!message || !message.voiceData) {
+        console.log('❌ No message or voice data found');
+        return;
+      }
+
+      console.log('🔊 Voice data:', message.voiceData);
+      console.log('🔊 Audio URL:', message.voiceData.audioUrl);
+
+      // Create new audio element
       const audio = new Audio(message.voiceData.audioUrl);
-      const duration = message.voiceData.duration;
-      const startTime = Date.now();
-      const startProgress = playProgress[messageId] || 0;
-      
-      audio.currentTime = (startProgress / 100) * duration;
-      audio.play();
-      
-      playbackIntervalRef.current = setInterval(() => {
-        const elapsedTime = (Date.now() - startTime) / 1000;
-        const newProgress = Math.min(startProgress + (elapsedTime / duration) * 100, 100);
-        
-        setPlayProgress(prev => ({ ...prev, [messageId]: newProgress }));
-        
-        if (newProgress >= 100) {
+      console.log('🔊 Audio element created:', audio);
+
+      setCurrentAudio(audio);
+      setPlaying(messageId);
+
+      // Set up audio event listeners
+      audio.onloadedmetadata = () => {
+        console.log('✅ Audio metadata loaded');
+        const actualDuration = audio.duration;
+        console.log('⏱️ Audio duration:', actualDuration, 'seconds');
+
+        audio.ontimeupdate = () => {
+          const progress = (audio.currentTime / actualDuration) * 100;
+          console.log('⏱️ Playback progress:', progress.toFixed(1) + '%');
+          setPlayProgress((prev) => ({ ...prev, [messageId]: progress }));
+        };
+
+        audio.onended = () => {
+          console.log('✅ Audio playback ended');
           setPlaying(null);
-          if (playbackIntervalRef.current) {
-            clearInterval(playbackIntervalRef.current);
-          }
-        }
-      }, 100);
-      
-      audio.onended = () => {
-        setPlaying(null);
-        setPlayProgress(prev => ({ ...prev, [messageId]: 100 }));
-        if (playbackIntervalRef.current) {
-          clearInterval(playbackIntervalRef.current);
-        }
+          setPlayProgress((prev) => ({ ...prev, [messageId]: 0 }));
+          setCurrentAudio(null);
+        };
+
+        audio.onerror = (event) => {
+          console.error('❌ Audio error event:', event);
+          console.error('❌ Audio error details:', {
+            error: audio.error,
+            networkState: audio.networkState,
+            readyState: audio.readyState,
+            src: audio.src,
+          });
+          setPlaying(null);
+          setCurrentAudio(null);
+          console.error('Error playing voice message');
+        };
+
+        audio.oncanplay = () => {
+          console.log('✅ Audio can start playing');
+        };
+
+        audio.oncanplaythrough = () => {
+          console.log('✅ Audio can play through without buffering');
+        };
+
+        // Start playing
+        console.log('▶️ Starting audio playback...');
+        audio
+          .play()
+          .then(() => {
+            console.log('✅ Audio playback started successfully');
+          })
+          .catch((error) => {
+            console.error('❌ Error starting audio playback:', error);
+            setPlaying(null);
+            setCurrentAudio(null);
+            console.error('Could not play voice message');
+          });
+      };
+
+      audio.onloadstart = () => {
+        console.log('🔄 Audio load started');
+      };
+
+      audio.onloadeddata = () => {
+        console.log('📥 Audio data loaded');
       };
     }
   };
@@ -624,8 +745,10 @@ const AIchat: React.FC<AIChatProps> = ({
     }
 
     // Stop any playing audio
-    if (playbackIntervalRef.current) {
-      clearInterval(playbackIntervalRef.current);
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+      setCurrentAudio(null);
     }
 
     // Close voice recorder if open
@@ -646,6 +769,28 @@ const AIchat: React.FC<AIChatProps> = ({
       scrollToBottom(false);
     }, 100);
   };
+
+  // Cleanup effect for audio resources (only on unmount) - ExamX implementation
+  useEffect(() => {
+    return () => {
+      // Cleanup on unmount only
+      if (currentAudio) {
+        currentAudio.pause();
+        setCurrentAudio(null);
+      }
+
+      // Only cleanup blob URLs when component unmounts completely
+      messages.forEach((message) => {
+        if (
+          message.voiceData &&
+          message.voiceData.audioUrl &&
+          message.voiceData.audioUrl.startsWith('blob:')
+        ) {
+          URL.revokeObjectURL(message.voiceData.audioUrl);
+        }
+      });
+    };
+  }, []); // Empty dependency array - only run on unmount
 
   return (
     <Draggable 
@@ -681,7 +826,7 @@ const AIchat: React.FC<AIChatProps> = ({
                 <div className="flex flex-col">
                   <span className="text-white/90 text-base font-semibold">
                     Greatify AI
-                    {currentChatContext === 'liveexam' && (
+                    {chatContext === 'liveexam' && (
                       <span className="text-white/60 text-xs ml-2">• Exam Mode</span>
                     )}
                   </span>
@@ -718,37 +863,42 @@ const AIchat: React.FC<AIChatProps> = ({
                   if (message.voiceData) {
                     // Voice message rendering
                     return (
-                      <div key={messageId} className={`flex mb-3 mt-4 ${message.type === 'assistant' ? 'justify-start' : 'justify-end'}`}>
-                        <div className="bg-white py-3 px-4 rounded-2xl w-56 overflow-hidden shadow-sm border border-GreatifyNeutral-200/50">
+                      <div key={messageId} className="flex mb-3 justify-end">
+                        <div className="max-w-[85%]">
+                          <div className="bg-GreatifyGreen-600 py-2 px-3 rounded-lg w-56 overflow-hidden">
                           <div className="flex items-center">
                             <button 
-                              className="w-10 h-10 rounded-xl bg-GreatifyGreen-500 flex-shrink-0 flex items-center justify-center mr-3 hover:bg-GreatifyGreen-600 transition-all duration-200"
-                              onClick={() => toggleVoicePlayback(messageId)}
+                              className="w-8 h-8 rounded-lg bg-white/20 flex-shrink-0 flex items-center justify-center mr-3 hover:bg-white/30 transition-all duration-200"
+                              onClick={() => {
+                                console.log(
+                                  '🔊 Voice message play button clicked for messageId:',
+                                  messageId
+                                );
+                                togglePlayVoiceMessage(messageId);
+                              }}
                             >
                               {playing === messageId ? (
-                                <PauseIcon className="h-4 w-4 text-white" />
+                                <PauseIcon className="h-3 w-3 text-white" />
                               ) : (
-                                <PlayIcon className="h-4 w-4 text-white" />
+                                <PlayIcon className="h-3 w-3 text-white" />
                               )}
                             </button>
-                            <div className="flex-1 h-8 flex items-center overflow-hidden">
+                            <div className="flex-1 h-6 flex items-center overflow-hidden">
                               {generateWaveformBars(24, playProgress[messageId] || 0).map((bar, barIndex) => (
                                 <div 
                                   key={barIndex}
-                                  className={`w-0.5 mx-0.5 rounded-full ${bar.isPlayed ? 'bg-GreatifyGreen-500' : 'bg-GreatifyNeutral-300'}`}
+                                  className={`w-0.5 mx-0.5 rounded-full ${bar.isPlayed ? 'bg-white' : 'bg-white/40'}`}
                                   style={{
-                                    height: `${bar.height * 0.8}px`
+                                    height: `${bar.height * 0.6}px`
                                   }}
                                 ></div>
                               ))}
                             </div>
                           </div>
-                          {message.voiceData.status === 'uploading' && (
-                            <div className="mt-2 text-xs text-GreatifyNeutral-500">Uploading...</div>
-                          )}
-                          {message.voiceData.status === 'failed' && (
-                            <div className="mt-2 text-xs text-red-500">Failed to upload</div>
-                          )}
+                          </div>
+                          <div className="text-[10px] text-GreatifyNeutral-400 mt-2 text-right">
+                            {getCurrentTime()}
+                          </div>
                         </div>
                       </div>
                     );
@@ -824,6 +974,7 @@ const AIchat: React.FC<AIChatProps> = ({
                   );
                 })}
 
+
                 {/* Invisible element to scroll to */}
                 <div 
                   ref={messagesEndRef}
@@ -834,7 +985,13 @@ const AIchat: React.FC<AIChatProps> = ({
 
             {/* Input - Exact ExamX styling */}
             <div className="p-4 border-t border-GreatifyNeutral-200/50 relative bg-white sticky bottom-0">
-              <div className="flex items-center bg-gray-100 rounded-lg px-2 py-1 border border-gray-300">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendMessage();
+                }}
+                className="flex items-center bg-gray-100 rounded-lg px-2 py-1 border border-gray-300"
+              >
                 <textarea
                   ref={inputRef}
                   value={input}
@@ -845,30 +1002,32 @@ const AIchat: React.FC<AIChatProps> = ({
                   rows={1}
                   disabled={loading}
                 />
-                <div className="flex gap-2 pl-2">
+                <div className="flex items-center justify-center gap-2 pl-2">
                   <button
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-GreatifyNeutral-500 hover:bg-GreatifyNeutral-200/50 transition-all duration-200"
+                    type="button"
+                    className="w-8 h-8 rounded-md flex items-center justify-center text-GreatifyNeutral-500 hover:bg-GreatifyNeutral-200/50 transition-all duration-200 no-drag"
                     onClick={() => setShowVoiceRecorder(true)}
                     disabled={loading}
                   >
-                    <MicrophoneIcon className="h-5 w-5" />
+                    <MicrophoneIcon className="h-4 w-4" />
                   </button>
                   <button
-                    onClick={sendMessage}
+                    type="submit"
                     disabled={!input.trim() || loading}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center bg-GreatifyGreen-600 text-white hover:opacity-90 transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-8 h-8 rounded-md flex items-center justify-center bg-GreatifyGreen-600 text-white hover:opacity-90 transition-all duration-200 no-drag disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <PaperAirplaneIcon className="h-5 w-5" />
+                    <PaperAirplaneIcon className="h-4 w-4" />
                   </button>
                 </div>
-              </div>
+              </form>
 
               {/* Voice Recorder */}
-              <ImprovedVoiceRecorder
-                isVisible={showVoiceRecorder}
-                onRecordingComplete={handleVoiceRecordingComplete}
-                onCancel={() => setShowVoiceRecorder(false)}
-              />
+              {showVoiceRecorder && (
+                <ImprovedVoiceRecorder
+                  onSendVoiceMessage={handleSendVoiceMessage}
+                  disabled={loading}
+                />
+              )}
             </div>
           </div>
         </div>
