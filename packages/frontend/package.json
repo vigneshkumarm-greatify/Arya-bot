@@ -5,7 +5,7 @@
   "main": "dist/index.js",
   "module": "dist/index.esm.js",
   "types": "dist/index.d.ts",
-  "files": ["dist", "README.md", "src"],
+  "files": ["dist", "README.md", "GITHUB_PACKAGES.md", "src"],
   "type": "module",
   "keywords": ["react", "chatbot", "ai", "openai", "voice", "chat"],
   "author": "vigneshkumarm",
