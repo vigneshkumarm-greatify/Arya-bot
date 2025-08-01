@@ -1,10 +1,10 @@
-# Standalone Chatbot
+# Arya Chatbot
 
-A standalone AI chatbot implementation that exactly matches ExamX's AIChat frontend design and backend functionality, built with React + TypeScript frontend and Node.js + Express backend.
+An AI chatbot implementation with modern design and advanced functionality, built with React + TypeScript frontend and Node.js + Express backend.
 
 ## Features
 
-- **Exact ExamX Design**: Draggable modal with gradient header, voice recording, and message handling
+- **Modern Design**: Draggable modal with gradient header, voice recording, and message handling
 - **Voice Messages**: Real-time audio recording with Whisper API transcription
 - **Context-Aware**: Supports general assistance and live exam modes with Socratic method
 - **Real-time Communication**: Socket.io integration for instant messaging
@@ -13,7 +13,7 @@ A standalone AI chatbot implementation that exactly matches ExamX's AIChat front
 ## Project Structure
 
 ```
-standalone-chatbot/
+arya-chatbot/
 ├── packages/
 │   ├── frontend/          # React TypeScript app
 │   │   ├── src/
@@ -131,7 +131,7 @@ Health check endpoint.
 
 ### Frontend
 
-- **AIchat.tsx**: Main draggable modal component with exact ExamX styling
+- **AIchat.tsx**: Main draggable modal component with modern styling
 - **ImprovedVoiceRecorder.tsx**: Voice recording component with real-time visualization
 - **Socket.io integration**: Real-time messaging and typing indicators
 
@@ -142,7 +142,7 @@ Health check endpoint.
 - **LocationService**: IP geolocation with caching
 - **ContextService**: Context management and switching logic
 
-## Features Matching ExamX
+## Key Features
 
 ### UI/UX
 - ✅ Draggable modal (500px × 85vh)
@@ -191,11 +191,11 @@ npm run type-check   # TypeScript checking
 
 ## Architecture Notes
 
-This implementation exactly replicates ExamX's chatbot functionality while using:
+This implementation provides a comprehensive chatbot solution using:
 
-- **Frontend**: React + TypeScript (instead of ExamX's React)
-- **Backend**: Node.js + Express (instead of ExamX's Python Django)
-- **Database**: In-memory storage (simplified from ExamX's database)
-- **AI**: Direct OpenAI API (instead of ExamX's Agno framework)
+- **Frontend**: React + TypeScript for type-safe UI development
+- **Backend**: Node.js + Express for scalable API services
+- **Database**: In-memory storage for quick development and testing
+- **AI**: Direct OpenAI API integration for reliable AI responses
 
-The core logic, UI design, and user experience remain identical to the original ExamX implementation.
+The core logic focuses on modern UI design, robust functionality, and excellent user experience.
