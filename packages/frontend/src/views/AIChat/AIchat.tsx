@@ -69,7 +69,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     subtitle = 'Online • Ready to help',
     welcomeMessage,
     placeholder = 'Type a message...',
-    theme = 'light',
+    // theme = 'light', // TODO: Implement theme switching
     // Visual Customization
     colors = {},
     gradients = {},
@@ -82,36 +82,36 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     enableDragging = true,
     enableMinimize = false,
     showNewChatButton = true,
-    showTimestamps = false,
-    showTypingIndicator = true,
+    // showTimestamps = false, // TODO: Implement timestamps
+    // showTypingIndicator = true, // TODO: Implement typing indicator control
     showBranding = true,
-    enableSoundEffects = false,
+    // enableSoundEffects = false, // TODO: Implement sound effects
     // Behavior
     autoFocus = true,
     closeOnEscape = true,
-    savePosition = false,
-    saveHistory = false,
-    maxMessages = 100,
-    typingSpeed = 50,
+    // savePosition = false, // TODO: Implement position saving
+    // saveHistory = false, // TODO: Implement history saving
+    // maxMessages = 100, // TODO: Implement message limit
+    // typingSpeed = 50, // TODO: Implement typing speed control
     // Styling Classes
     className = '',
     headerClassName = '',
-    bodyClassName = '',
+    // bodyClassName = '', // TODO: Apply to message body
     inputClassName = '',
     buttonClassName = '',
     // Custom Components
     customHeader,
     customFooter,
-    customMessageBubble,
+    // customMessageBubble, // TODO: Implement custom message renderer
     customInputArea,
     // Callbacks
-    onMessageSent,
-    onMessageReceived,
+    // onMessageSent, // TODO: Implement message sent callback
+    // onMessageReceived, // TODO: Implement message received callback
     onError,
     onMinimize,
-    onMaximize,
+    // onMaximize, // TODO: Implement maximize callback
     onPositionChange,
-    onThemeChange
+    // onThemeChange // TODO: Implement theme change callback
   } = props;
 
   // Merge configurations with defaults
@@ -121,7 +121,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
   const finalPosition = { ...defaultPosition, ...position };
 
   // CSS custom properties for dynamic theming
-  const cssVariables = {
+  const cssVariables: Record<string, string> = {
     '--chat-primary': finalColors.primary,
     '--chat-secondary': finalColors.secondary,
     '--chat-accent': finalColors.accent,
@@ -144,7 +144,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     '--chat-header-height': typeof finalSizing.headerHeight === 'number' ? `${finalSizing.headerHeight}px` : finalSizing.headerHeight,
     '--chat-font-size': finalSizing.fontSize,
     '--chat-bubble-radius': finalSizing.messageBubbleRadius
-  } as React.CSSProperties;
+  };
   // State management
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState<string>('');
@@ -301,7 +301,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     setDragging(true);
   };
 
-  const handleStop = (e: any, data: any) => {
+  const handleStop = (_e: any, data: any) => {
     setDragging(false);
     if (onPositionChange) {
       onPositionChange({ x: data.x, y: data.y });
@@ -928,7 +928,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
         style={{ 
           ...cssVariables,
           fontFamily: finalSizing.fontSize || 'Yellix, sans-serif'
-        }}
+        } as React.CSSProperties}
         id="ai-chat-modal"
       >
         <div 
