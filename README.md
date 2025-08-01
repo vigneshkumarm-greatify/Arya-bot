@@ -47,6 +47,65 @@ arya-chatbot/
 - Node.js 18+ and npm
 - OpenAI API key
 
+## 📦 Using as npm Package
+
+### Install from GitHub Packages
+
+1. **Create `.npmrc` file** in your project root:
+```bash
+# Create .npmrc file in your project directory
+touch .npmrc
+
+# Add these lines to .npmrc
+echo "@vigneshkumarm-greatify:registry=https://npm.pkg.github.com" >> .npmrc
+echo "registry=https://registry.npmjs.org/" >> .npmrc
+```
+
+2. **Install the package**:
+```bash
+npm install @vigneshkumarm-greatify/arya-chatbot
+```
+
+3. **Use in your React project**:
+```jsx
+import React, { useState } from 'react';
+import { AIChat } from '@vigneshkumarm-greatify/arya-chatbot';
+import '@vigneshkumarm-greatify/arya-chatbot/dist/style.css';
+
+function App() {
+  const [showChat, setShowChat] = useState(false);
+  
+  return (
+    <div>
+      <button onClick={() => setShowChat(true)}>
+        Open Chat
+      </button>
+      
+      {showChat && (
+        <AIChat 
+          onClose={() => setShowChat(false)}
+          openaiApiKey={process.env.REACT_APP_OPENAI_KEY}
+          title="AI Assistant"
+        />
+      )}
+    </div>
+  );
+}
+```
+
+### Package Props
+| Prop | Type | Required | Description |
+|------|------|----------|-------------|
+| `onClose` | `() => void` | ✅ | Callback when chat is closed |
+| `openaiApiKey` | `string` | ✅ | OpenAI API key |
+| `title` | `string` | ❌ | Chat window title |
+| `chatContext` | `"general" \| "liveexam" \| "support"` | ❌ | Chat context |
+| `position` | `{ x: number, y: number }` | ❌ | Initial position |
+
+---
+
+## 🔧 Development Setup (For Contributors)
+
 ### 1. Environment Configuration
 
 Create `.env` file in `packages/backend/`:
