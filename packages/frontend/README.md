@@ -1,12 +1,12 @@
 # @vigneshkumarm-greatify/arya-chatbot
 
-AI chatbot React component with built-in OpenAI integration, voice messages, and ExamX-style UI. Perfect for internal projects requiring sophisticated chat functionality.
+AI chatbot React component with built-in OpenAI integration, voice messages, and modern UI design. Perfect for internal projects requiring sophisticated chat functionality.
 
 ## ✨ Features
 
 - 🤖 **Built-in OpenAI Integration** - Direct API integration with GPT-4
 - 🎤 **Voice Messages** - Record, preview, and send voice messages with Whisper transcription
-- 🎨 **ExamX Design System** - Complete color palette and styling consistency
+- 🎨 **Modern Design System** - Complete color palette and styling consistency
 - 📱 **Responsive UI** - Works on desktop and mobile devices
 - 🚀 **TypeScript Support** - Full type safety and IntelliSense
 - 🔄 **Real-time Chat** - Smooth typing animations and loading states
@@ -168,7 +168,7 @@ The component includes a sophisticated voice recording system:
 
 ## 🎨 Styling & Theming
 
-The component uses ExamX's complete design system with Tailwind CSS:
+The component uses a modern design system with Tailwind CSS:
 
 ### Color Palette
 - **GreatifyGreen**: Primary actions, success states
@@ -189,6 +189,58 @@ The component uses ExamX's complete design system with Tailwind CSS:
 - **Desktop**: Full-featured draggable modal
 - **Mobile**: Optimized touch interactions
 - **Tablet**: Adaptive layout for medium screens
+
+## 🔄 Updating the Package
+
+### Check Current Version
+```bash
+# See installed version
+npm list @vigneshkumarm-greatify/arya-chatbot
+
+# Check for available updates
+npm outdated @vigneshkumarm-greatify/arya-chatbot
+```
+
+### Update to Latest Version
+```bash
+# Update to latest version
+npm update @vigneshkumarm-greatify/arya-chatbot
+
+# Or install specific version
+npm install @vigneshkumarm-greatify/arya-chatbot@1.2.0
+```
+
+### Version Management
+```json
+{
+  "dependencies": {
+    // Get bug fixes only (1.2.0 → 1.2.x)
+    "@vigneshkumarm-greatify/arya-chatbot": "~1.2.0",
+    
+    // Get compatible features (1.2.0 → 1.x.x)
+    "@vigneshkumarm-greatify/arya-chatbot": "^1.2.0",
+    
+    // Pin to exact version (recommended for stability)
+    "@vigneshkumarm-greatify/arya-chatbot": "1.2.0"
+  }
+}
+```
+
+### Update Script for Multiple Projects
+Create `update-arya-chat.sh`:
+```bash
+#!/bin/bash
+echo "🔄 Updating arya-chatbot..."
+npm update @vigneshkumarm-greatify/arya-chatbot
+echo "✅ Updated to version:"
+npm list @vigneshkumarm-greatify/arya-chatbot
+```
+
+### After Updating
+1. **Test the integration** in your development environment
+2. **Check for breaking changes** in the changelog
+3. **Update your code** if necessary for new features
+4. **Deploy to production** after thorough testing
 
 ## 🔧 Development & Building
 
@@ -251,4 +303,4 @@ For issues and feature requests, please contact the development team or create a
 
 ---
 
-Built with ❤️ for ExamX ecosystem by Greatify team.
+Built with ❤️ by Greatify team.
