@@ -1,5 +1,5 @@
 {
-  "name": "@vigneshkumarm-greatify/arya-chatbot",
+  "name": "@greatify/arya-chatbot",
   "version": "1.1.0",
   "description": "AI chatbot React component with built-in OpenAI and external backend support",
   "main": "dist/index.js",
@@ -22,13 +22,15 @@
   ],
   "author": "vigneshkumarm",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/vigneshkumarm/arya-chatbot.git"
-  },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
-  },
+
+    "repository": {
+      "type": "git",
+      "url": "git+https://github.com/Greatify/Arya-Chatbot.git"
+    },
+    "publishConfig": {
+      "registry": "https://npm.pkg.github.com"
+    },
+  
   "scripts": {
     "dev": "vite",
     "build": "vite build",

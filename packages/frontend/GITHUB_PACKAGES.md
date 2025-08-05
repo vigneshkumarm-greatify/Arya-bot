@@ -22,7 +22,7 @@ We configured the package for GitHub Packages by updating `package.json`:
 
 ```json
 {
-  "name": "@vigneshkumarm-greatify/arya-chatbot",
+  "name": "@greatify/arya-chatbot",
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   }
@@ -120,12 +120,12 @@ registry=https://registry.npmjs.org/
 
 **2. Install package:**
 ```bash
-npm install @vigneshkumarm-greatify/arya-chatbot
+npm install @greatify/arya-chatbot
 ```
 
 **3. Import and use:**
 ```jsx
-import { AIChat } from '@vigneshkumarm-greatify/arya-chatbot';
+import { AIChat } from '@greatify/arya-chatbot';
 ```
 
 ### Registry Resolution
@@ -195,10 +195,10 @@ npm publish
 ### Consumer Updates
 ```bash
 # Update to latest version
-npm update @vigneshkumarm-greatify/arya-chatbot
+npm update @greatify/arya-chatbot
 
 # Install specific version
-npm install @vigneshkumarm-greatify/arya-chatbot@1.2.0
+npm install @greatify/arya-chatbot@1.2.0
 ```
 
 ## 🎯 Best Practices Implemented
@@ -268,10 +268,10 @@ npm publish
 **Step 5: Verify Publication**
 ```bash
 # Check published versions
-npm view @vigneshkumarm-greatify/arya-chatbot versions --json
+npm view @greatify/arya-chatbot versions --json
 
 # View package info
-npm view @vigneshkumarm-greatify/arya-chatbot
+npm view @greatify/arya-chatbot
 ```
 
 ### Consuming Updates (Internal Projects)
@@ -279,13 +279,13 @@ npm view @vigneshkumarm-greatify/arya-chatbot
 **Check for Updates**
 ```bash
 # See current installed version
-npm list @vigneshkumarm-greatify/arya-chatbot
+npm list @greatify/arya-chatbot
 
 # Check for available updates
-npm outdated @vigneshkumarm-greatify/arya-chatbot
+npm outdated @greatify/arya-chatbot
 
 # View all available versions
-npm view @vigneshkumarm-greatify/arya-chatbot versions --json
+npm view @greatify/arya-chatbot versions --json
 ```
 
 **Update Methods**
@@ -293,19 +293,19 @@ npm view @vigneshkumarm-greatify/arya-chatbot versions --json
 **Method 1: Automatic Update**
 ```bash
 # Update to latest compatible version
-npm update @vigneshkumarm-greatify/arya-chatbot
+npm update @greatify/arya-chatbot
 
 # Update and save to package.json
-npm update @vigneshkumarm-greatify/arya-chatbot --save
+npm update @greatify/arya-chatbot --save
 ```
 
 **Method 2: Specific Version Install**
 ```bash
 # Install specific version
-npm install @vigneshkumarm-greatify/arya-chatbot@1.2.0
+npm install @greatify/arya-chatbot@1.2.0
 
 # Install latest version explicitly
-npm install @vigneshkumarm-greatify/arya-chatbot@latest
+npm install @greatify/arya-chatbot@latest
 ```
 
 **Method 3: Range-based Updates**
@@ -313,13 +313,13 @@ npm install @vigneshkumarm-greatify/arya-chatbot@latest
 {
   "dependencies": {
     // Patch updates only (1.2.0 → 1.2.x)
-    "@vigneshkumarm-greatify/arya-chatbot": "~1.2.0",
+    "@greatify/arya-chatbot": "~1.2.0",
     
     // Minor updates (1.2.0 → 1.x.x)
-    "@vigneshkumarm-greatify/arya-chatbot": "^1.2.0",
+    "@greatify/arya-chatbot": "^1.2.0",
     
     // Exact version (no auto-updates)
-    "@vigneshkumarm-greatify/arya-chatbot": "1.2.0"
+    "@greatify/arya-chatbot": "1.2.0"
   }
 }
 ```
@@ -331,7 +331,7 @@ npm install @vigneshkumarm-greatify/arya-chatbot@latest
 #!/bin/bash
 # update-arya-chatbot.sh
 
-PACKAGE_NAME="@vigneshkumarm-greatify/arya-chatbot"
+PACKAGE_NAME="@greatify/arya-chatbot"
 TARGET_VERSION=${1:-"latest"}
 
 echo "📦 Updating $PACKAGE_NAME to $TARGET_VERSION..."
@@ -423,10 +423,10 @@ echo "🆕 What's New:"
 echo "$CHANGES"
 echo ""
 echo "📦 Update Command:"
-echo "npm update @vigneshkumarm-greatify/arya-chatbot"
+echo "npm update @greatify/arya-chatbot"
 echo ""
 echo "📖 View Changes:"
-echo "npm view @vigneshkumarm-greatify/arya-chatbot@$VERSION"
+echo "npm view @greatify/arya-chatbot@$VERSION"
 
 # Optional: Send to Slack, Teams, email, etc.
 # curl -X POST -H 'Content-type: application/json' \
@@ -439,13 +439,13 @@ echo "npm view @vigneshkumarm-greatify/arya-chatbot@$VERSION"
 **If Update Causes Issues**
 ```bash
 # Check version history
-npm view @vigneshkumarm-greatify/arya-chatbot versions --json
+npm view @greatify/arya-chatbot versions --json
 
 # Rollback to previous version
-npm install @vigneshkumarm-greatify/arya-chatbot@1.1.0
+npm install @greatify/arya-chatbot@1.1.0
 
 # Lock to specific working version
-npm install @vigneshkumarm-greatify/arya-chatbot@1.1.0 --save-exact
+npm install @greatify/arya-chatbot@1.1.0 --save-exact
 ```
 
 ### CI/CD Integration
@@ -536,11 +536,11 @@ jobs:
       
       - name: Check for updates
         run: |
-          npm outdated @vigneshkumarm-greatify/arya-chatbot || true
+          npm outdated @greatify/arya-chatbot || true
       
       - name: Update package
         run: |
-          npm update @vigneshkumarm-greatify/arya-chatbot
+          npm update @greatify/arya-chatbot
       
       - name: Run tests
         run: npm test
@@ -552,7 +552,7 @@ jobs:
           commit-message: 'chore: update arya-chatbot package'
           title: 'Update arya-chatbot package'
           body: |
-            Automated update of @vigneshkumarm-greatify/arya-chatbot package.
+            Automated update of @greatify/arya-chatbot package.
             
             Please review changes and test before merging.
           branch: update-arya-chatbot

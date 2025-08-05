@@ -48,8 +48,8 @@ const defaultSizing = {
 };
 
 const defaultPosition = {
-  x: 50,
-  y: 50,
+  x: 0,
+  y: 0,
   defaultPosition: 'bottom-right' as const
 };
 

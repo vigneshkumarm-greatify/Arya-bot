@@ -1,4 +1,4 @@
-# @vigneshkumarm-greatify/arya-chatbot
+# @greatify/arya-chatbot
 
 AI chatbot React component with built-in OpenAI integration, voice messages, and modern UI design. Perfect for internal projects requiring sophisticated chat functionality.
 
@@ -48,19 +48,19 @@ registry=https://registry.npmjs.org/
 
 2. **Install the package**:
 ```bash
-npm install @vigneshkumarm-greatify/arya-chatbot
+npm install @greatify/arya-chatbot
 ```
 
 3. **Import styles** in your main CSS/JS file:
 ```css
-@import '@vigneshkumarm-greatify/arya-chatbot/dist/style.css';
+@import '@greatify/arya-chatbot/dist/style.css';
 ```
 
 ## 🚀 Quick Start
 
 ```jsx
 import React, { useState } from 'react';
-import { AIChat } from '@vigneshkumarm-greatify/arya-chatbot';
+import { AIChat } from '@greatify/arya-chatbot';
 
 function App() {
   const [showChat, setShowChat] = useState(false);
@@ -152,7 +152,7 @@ import type {
   Message, 
   ContentItem, 
   ChatResponse 
-} from '@vigneshkumarm-greatify/arya-chatbot';
+} from '@greatify/arya-chatbot';
 ```
 
 ## 💡 Usage Examples
@@ -348,19 +348,19 @@ The component uses a modern design system with Tailwind CSS:
 ### Check Current Version
 ```bash
 # See installed version
-npm list @vigneshkumarm-greatify/arya-chatbot
+npm list @greatify/arya-chatbot
 
 # Check for available updates
-npm outdated @vigneshkumarm-greatify/arya-chatbot
+npm outdated @greatify/arya-chatbot
 ```
 
 ### Update to Latest Version
 ```bash
 # Update to latest version
-npm update @vigneshkumarm-greatify/arya-chatbot
+npm update @greatify/arya-chatbot
 
 # Or install specific version
-npm install @vigneshkumarm-greatify/arya-chatbot@1.2.0
+npm install @greatify/arya-chatbot@1.2.0
 ```
 
 ### Version Management
@@ -368,13 +368,13 @@ npm install @vigneshkumarm-greatify/arya-chatbot@1.2.0
 {
   "dependencies": {
     // Get bug fixes only (1.2.0 → 1.2.x)
-    "@vigneshkumarm-greatify/arya-chatbot": "~1.2.0",
+    "@greatify/arya-chatbot": "~1.2.0",
     
     // Get compatible features (1.2.0 → 1.x.x)
-    "@vigneshkumarm-greatify/arya-chatbot": "^1.2.0",
+    "@greatify/arya-chatbot": "^1.2.0",
     
     // Pin to exact version (recommended for stability)
-    "@vigneshkumarm-greatify/arya-chatbot": "1.2.0"
+    "@greatify/arya-chatbot": "1.2.0"
   }
 }
 ```
@@ -384,9 +384,9 @@ Create `update-arya-chat.sh`:
 ```bash
 #!/bin/bash
 echo "🔄 Updating arya-chatbot..."
-npm update @vigneshkumarm-greatify/arya-chatbot
+npm update @greatify/arya-chatbot
 echo "✅ Updated to version:"
-npm list @vigneshkumarm-greatify/arya-chatbot
+npm list @greatify/arya-chatbot
 ```
 
 ### After Updating

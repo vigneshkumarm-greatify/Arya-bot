@@ -71,14 +71,14 @@ echo "registry=https://registry.npmjs.org/" >> .npmrc
 
 2. **Install the package**:
 ```bash
-npm install @vigneshkumarm-greatify/arya-chatbot
+npm install @greatify/arya-chatbot
 ```
 
 3. **Use in your React project**:
 ```jsx
 import React, { useState } from 'react';
-import { AIChat } from '@vigneshkumarm-greatify/arya-chatbot';
-import '@vigneshkumarm-greatify/arya-chatbot/dist/style.css';
+import { AIChat } from '@greatify/arya-chatbot';
+import '@greatify/arya-chatbot/dist/style.css';
 
 function App() {
   const [showChat, setShowChat] = useState(false);
