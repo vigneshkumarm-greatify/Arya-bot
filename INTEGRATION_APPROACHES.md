@@ -80,7 +80,7 @@ The Arya Chatbot can be integrated into any web application using multiple appro
 npm install @greatify/arya-chatbot
 
 # Ensure .npmrc is configured
-echo "@vigneshkumarm-greatify:registry=https://npm.pkg.github.com" >> .npmrc
+echo "@greatify:registry=https://npm.pkg.github.com" >> .npmrc
 ```
 
 ### Basic Usage

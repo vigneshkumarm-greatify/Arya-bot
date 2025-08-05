@@ -49,13 +49,13 @@ GitHub Packages requires authentication via Personal Access Token (PAT):
 ```bash
 # Global .npmrc in user home directory
 echo "//npm.pkg.github.com/:_authToken=YOUR_PAT_TOKEN" >> ~/.npmrc
-echo "@vigneshkumarm-greatify:registry=https://npm.pkg.github.com" >> ~/.npmrc
+echo "@greatify:registry=https://npm.pkg.github.com" >> ~/.npmrc
 ```
 
 **Method 2: npm login**
 ```bash
 npm login --registry=https://npm.pkg.github.com
-# Username: vigneshkumarm-greatify
+# Username: greatify
 # Password: YOUR_PAT_TOKEN (not GitHub password!)
 # Email: your-email@example.com
 ```
@@ -114,7 +114,7 @@ Our setup works seamlessly with monorepos:
 
 **1. Configure registry in project `.npmrc`:**
 ```bash
-@vigneshkumarm-greatify:registry=https://npm.pkg.github.com
+@greatify:registry=https://npm.pkg.github.com
 registry=https://registry.npmjs.org/
 ```
 
@@ -131,7 +131,7 @@ import { AIChat } from '@greatify/arya-chatbot';
 ### Registry Resolution
 
 The `.npmrc` configuration ensures:
-- Scoped packages (`@vigneshkumarm-greatify/*`) → GitHub Packages
+- Scoped packages (`@greatify/*`) → GitHub Packages
 - Regular packages (`react`, `openai`, etc.) → npm registry
 - No conflicts between registries
 
@@ -531,7 +531,7 @@ jobs:
       
       - name: Configure npm
         run: |
-          echo "@vigneshkumarm-greatify:registry=https://npm.pkg.github.com" >> .npmrc
+          echo "@greatify:registry=https://npm.pkg.github.com" >> .npmrc
           echo "//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}" >> .npmrc
       
       - name: Check for updates

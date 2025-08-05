@@ -65,7 +65,7 @@ arya-chatbot/
 touch .npmrc
 
 # Add these lines to .npmrc
-echo "@vigneshkumarm-greatify:registry=https://npm.pkg.github.com" >> .npmrc
+echo "@greatify:registry=https://npm.pkg.github.com" >> .npmrc
 echo "registry=https://registry.npmjs.org/" >> .npmrc
 ```
 

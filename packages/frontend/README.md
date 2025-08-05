@@ -36,13 +36,13 @@ This package is hosted on GitHub Packages, not npm registry. You **must** create
 touch .npmrc
 
 # Add these lines to .npmrc
-echo "@vigneshkumarm-greatify:registry=https://npm.pkg.github.com" >> .npmrc
+echo "@greatify:registry=https://npm.pkg.github.com" >> .npmrc
 echo "registry=https://registry.npmjs.org/" >> .npmrc
 ```
 
 Or manually create `.npmrc` file with this content:
 ```
-@vigneshkumarm-greatify:registry=https://npm.pkg.github.com
+@greatify:registry=https://npm.pkg.github.com
 registry=https://registry.npmjs.org/
 ```
 
