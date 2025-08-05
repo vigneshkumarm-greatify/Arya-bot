@@ -5874,8 +5874,8 @@ const Kd = {
   fontSize: "14px",
   messageBubbleRadius: "8px"
 }, Yd = {
-  x: 50,
-  y: 50,
+  x: 0,
+  y: 0,
   defaultPosition: "bottom-right"
 }, nf = (e) => {
   const {

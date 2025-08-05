@@ -49,6 +49,9 @@ tmp/
 .pnp.*
 .yarn-integrity
 
+# npm configuration with auth tokens
+.npmrc
+
 # Optional npm cache directory
 .npm
 
