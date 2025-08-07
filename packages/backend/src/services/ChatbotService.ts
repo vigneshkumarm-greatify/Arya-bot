@@ -2,10 +2,23 @@ import OpenAI from 'openai/index.mjs';
 // import { ContextService } from './ContextService.js';
 import { VoiceService } from './VoiceService.js';
 import { LocationService } from './LocationService.js';
+import { MetricsService } from './MetricsService.js';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
+}
+
+export interface SourceItem {
+  type: 'pdf' | 'website' | 'document' | 'api' | 'database';
+  content: string;
+  metadata?: {
+    title?: string;
+    url?: string;
+    filename?: string;
+    page?: number;
+    source?: string;
+  };
 }
 
 export interface ChatbotResponse {
@@ -19,6 +32,7 @@ export class ChatbotService {
   // private contextService: ContextService;
   private voiceService: VoiceService;
   private locationService: LocationService;
+  private metricsService: MetricsService;
 
   // Constants matching Python version
   private readonly COLORS = ["#FB68B7", "#D5FB68", "#6BFB68", "#6888FB", "#68FBD8", "#FBDB68", "#FB6868", "#B168FB"];
@@ -37,23 +51,32 @@ export class ChatbotService {
     // this.contextService = new ContextService();
     this.voiceService = new VoiceService();
     this.locationService = new LocationService();
+    this.metricsService = new MetricsService();
   }
 
   async generateResponse(
     message: string,
     history: any[],
-    chatContext: string,
+    chatContext: 'limited' | 'general' | 'liveexam',
     chatContextContent: string,
-    ipAddress: string = 'null'
+    ipAddress: string = 'null',
+    sources?: SourceItem[],
+    organizationId?: string,
+    projectId?: string
   ): Promise<ChatbotResponse> {
+    const startTime = Date.now();
+    
     try {
       // Get location data
       const locationData = await this.locationService.getLocationData(ipAddress);
       
-      // Handle live exam context
+      // Handle live exam context (uses only chatContextContent, no sources)
       if (chatContext === 'liveexam' && chatContextContent) {
         return await this._generateLiveExamResponse(message, history, chatContextContent, locationData);
       }
+      
+      // Process and combine sources with chatContextContent
+      const combinedContext = this._combineContextSources(chatContext, chatContextContent, sources);
       
       // Regular response generation
       // const contexts = await this.contextService.getRelevantContexts(message);
@@ -67,7 +90,7 @@ export class ChatbotService {
         const messages: ChatMessage[] = [
           {
             role: 'system',
-            content: `You are a helpful AI assistant. Current time: ${new Date().toISOString()}. User location: ${locationData.city}, ${locationData.country}.`
+            content: this._buildSystemMessage(chatContext, combinedContext, locationData)
           },
           ...this._formatMessageHistory(history),
           {
@@ -87,6 +110,34 @@ export class ChatbotService {
         responseContent = response.choices[0]?.message?.content || 'I apologize, but I cannot provide a response at this time.';
       }
       
+      const endTime = Date.now();
+      
+      // Capture metrics
+      try {
+        await this.metricsService.captureMetrics(
+          {
+            message,
+            chatContext,
+            chatContextContent,
+            sources,
+            messageHistory: history,
+            organizationId,
+            projectId
+          },
+          {
+            content: responseContent,
+            model: 'gpt-4',
+            usage: { completion_tokens: Math.ceil(responseContent.length / 4) }
+          },
+          {
+            startTime,
+            endTime
+          }
+        );
+      } catch (metricsError) {
+        console.warn('Failed to capture metrics:', metricsError);
+      }
+      
       return {
         success: true,
         message: {
@@ -99,7 +150,8 @@ export class ChatbotService {
           isComplete: true,
           timestamp: Date.now(),
           chatContext,
-          chatContextContent
+          chatContextContent,
+          sources: sources || []
         }
       };
 
@@ -210,10 +262,11 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
 
   async processVoiceMessage(
     audioBuffer: Buffer,
-    chatContext: string,
+    chatContext: 'limited' | 'general' | 'liveexam',
     chatContextContent: string,
     history: any[],
-    ipAddress: string = 'null'
+    ipAddress: string = 'null',
+    sources?: SourceItem[]
   ): Promise<ChatbotResponse> {
     try {
       // Process voice with Whisper API
@@ -232,7 +285,8 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
         history,
         chatContext,
         chatContextContent,
-        ipAddress
+        ipAddress,
+        sources
       );
 
     } catch (error) {
@@ -267,19 +321,23 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
   async generateStreamingResponse(
     message: string,
     history: any[],
-    chatContext: string,
+    chatContext: 'limited' | 'general' | 'liveexam',
     chatContextContent: string,
     ipAddress: string = 'null',
-    onChunk?: (chunk: string, isComplete: boolean) => void
+    onChunk?: (chunk: string, isComplete: boolean) => void,
+    sources?: SourceItem[]
   ): Promise<ChatbotResponse> {
     try {
       // Get location data
       const locationData = await this.locationService.getLocationData(ipAddress);
       
-      // Handle live exam context
+      // Handle live exam context (uses only chatContextContent, no sources)
       if (chatContext === 'liveexam' && chatContextContent) {
         return await this._generateLiveExamResponse(message, history, chatContextContent, locationData);
       }
+      
+      // Process and combine sources with chatContextContent
+      const combinedContext = this._combineContextSources(chatContext, chatContextContent, sources);
       
       let responseContent: string = '';
 
@@ -305,7 +363,7 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
         const messages: ChatMessage[] = [
           {
             role: 'system',
-            content: `You are a helpful AI assistant. Current time: ${new Date().toISOString()}. User location: ${locationData.city}, ${locationData.country}.`
+            content: this._buildSystemMessage(chatContext, combinedContext, locationData)
           },
           ...this._formatMessageHistory(history),
           {
@@ -348,7 +406,8 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
           isComplete: true,
           timestamp: Date.now(),
           chatContext,
-          chatContextContent
+          chatContextContent,
+          sources: sources || []
         }
       };
 
@@ -386,5 +445,63 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
     }
     
     return `Thanks for your message: "${message}". I'm currently running in demo mode without OpenAI API. To get full AI responses, please add your OpenAI API key to the .env file.`;
+  }
+
+  private _combineContextSources(
+    chatContext: 'limited' | 'general' | 'liveexam',
+    chatContextContent: string,
+    sources?: SourceItem[]
+  ): string {
+    const contextParts: string[] = [];
+    
+    // Always include chatContextContent if provided
+    if (chatContextContent && chatContextContent.trim()) {
+      contextParts.push(`Context Information:\n${chatContextContent}`);
+    }
+    
+    // Add sources only for limited and general modes (not liveexam)
+    if (sources && sources.length > 0 && chatContext !== 'liveexam') {
+      const sourceContent = sources.map((source, index) => {
+        let sourceText = `Source ${index + 1} (${source.type}):`;
+        if (source.metadata?.title) sourceText += ` ${source.metadata.title}`;
+        if (source.metadata?.url) sourceText += ` (${source.metadata.url})`;
+        if (source.metadata?.filename) sourceText += ` [${source.metadata.filename}]`;
+        sourceText += `\n${source.content}`;
+        return sourceText;
+      }).join('\n\n');
+      
+      contextParts.push(`Additional Sources:\n${sourceContent}`);
+    }
+    
+    return contextParts.join('\n\n---\n\n');
+  }
+
+  private _buildSystemMessage(
+    chatContext: 'limited' | 'general' | 'liveexam',
+    combinedContext: string,
+    locationData: any
+  ): string {
+    const baseInfo = `Current time: ${new Date().toISOString()}. User location: ${locationData.city}, ${locationData.country}.`;
+    
+    if (chatContext === 'limited') {
+      return `You are a helpful AI assistant with access to specific context information. ${baseInfo}
+
+CRITICAL INSTRUCTIONS FOR LIMITED MODE:
+- You can ONLY use information from the provided context sources
+- DO NOT use your general knowledge or training data
+- If a question cannot be answered using the provided context, respond with: "I don't have that information in my available sources. Please ask about topics related to the provided context."
+- Always cite which source you're using when answering
+
+${combinedContext ? `\n---\nProvided Context:\n${combinedContext}\n---\n` : ''}`;
+    } else if (chatContext === 'general') {
+      return `You are a helpful AI assistant with access to both general knowledge and specific context information. ${baseInfo}
+
+You can use your general knowledge along with any provided context information to give comprehensive and helpful answers.
+
+${combinedContext ? `\n---\nAdditional Context:\n${combinedContext}\n---\n` : ''}`;
+    }
+    
+    // Default fallback
+    return `You are a helpful AI assistant. ${baseInfo}`;
   }
 }

@@ -64,6 +64,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     // Context
     chatContext = 'general',
     chatContextContent = '',
+    sources = [],
     // Basic Customization
     title = 'Arya AI Assistant',
     subtitle = 'Online • Ready to help',
@@ -112,6 +113,10 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     // onMaximize, // TODO: Implement maximize callback
     onPositionChange,
     // onThemeChange // TODO: Implement theme change callback
+    // Metrics (always enabled)
+    onMetrics,
+    organizationId,
+    projectId
   } = props;
 
   // Merge configurations with defaults
@@ -604,7 +609,8 @@ const AIchat: React.FC<AIChatProps> = (props) => {
       isComplete: true,
       timestamp: Date.now(),
       chatContext: chatContext,
-      chatContextContent: chatContextContent
+      chatContextContent: chatContextContent,
+      sources: sources
     };
 
     // Add assistant message placeholder immediately to show loading dots
@@ -615,7 +621,8 @@ const AIchat: React.FC<AIChatProps> = (props) => {
       isComplete: false,
       timestamp: Date.now(),
       chatContext: chatContext,
-      chatContextContent: chatContextContent
+      chatContextContent: chatContextContent,
+      sources: sources
     };
 
     setMessages(prev => [...prev, userMessage, assistantPlaceholder]);
@@ -637,7 +644,10 @@ const AIchat: React.FC<AIChatProps> = (props) => {
           message: input.trim(),
           chat_context: chatContext,
           chat_context_content: chatContextContent,
-          message_history: messages.slice(-5) // Last 5 messages for context
+          message_history: messages.slice(-5), // Last 5 messages for context
+          sources: sources,
+          organization_id: organizationId,
+          project_id: projectId
         }),
       });
 
@@ -662,6 +672,11 @@ const AIchat: React.FC<AIChatProps> = (props) => {
 
         // Start typing animation with the actual content
         await simulateTyping(result.message.content);
+        
+        // Capture metrics (always enabled)
+        if (onMetrics && result.metrics) {
+          onMetrics(result.metrics);
+        }
       } else {
         setLoading(false);
         throw new Error(result.error || 'Failed to get response');

@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { Message, ChatResponse } from '../types';
+import { Message, ChatResponse, SourceItem } from '../types';
 
 export class OpenAIService {
   private openai: OpenAI;
@@ -14,13 +14,14 @@ export class OpenAIService {
   async generateResponse(
     message: string,
     history: Message[],
-    chatContext: string,
+    chatContext: 'limited' | 'general' | 'liveexam',
     chatContextContent: string,
+    sources?: SourceItem[],
     onError?: (error: string) => void
   ): Promise<ChatResponse> {
     try {
       // Format message history for OpenAI
-      const messages = this.formatMessageHistory(history, chatContext, chatContextContent);
+      const messages = this.formatMessageHistory(history, chatContext, chatContextContent, sources);
       
       // Add current user message
       messages.push({
@@ -50,7 +51,8 @@ export class OpenAIService {
           isComplete: true,
           timestamp: Date.now(),
           chatContext,
-          chatContextContent
+          chatContextContent,
+          sources: sources || []
         }
       };
 
@@ -71,9 +73,10 @@ export class OpenAIService {
 
   async processVoiceMessage(
     audioBlob: Blob,
-    chatContext: string,
+    chatContext: 'limited' | 'general' | 'liveexam',
     chatContextContent: string,
     history: Message[],
+    sources?: SourceItem[],
     onError?: (error: string) => void
   ): Promise<ChatResponse> {
     try {
@@ -98,6 +101,7 @@ export class OpenAIService {
         history,
         chatContext,
         chatContextContent,
+        sources,
         onError
       );
 
@@ -116,8 +120,8 @@ export class OpenAIService {
     }
   }
 
-  private formatMessageHistory(history: Message[], chatContext: string, chatContextContent: string) {
-    const systemPrompt = this.getSystemPrompt(chatContext, chatContextContent);
+  private formatMessageHistory(history: Message[], chatContext: 'limited' | 'general' | 'liveexam', chatContextContent: string, sources?: SourceItem[]) {
+    const systemPrompt = this.getSystemPrompt(chatContext, chatContextContent, sources);
     
     const messages: Array<{role: 'system' | 'user' | 'assistant'; content: string}> = [
       {
@@ -147,7 +151,7 @@ export class OpenAIService {
     return messages;
   }
 
-  private getSystemPrompt(chatContext: string, chatContextContent: string): string {
+  private getSystemPrompt(chatContext: 'limited' | 'general' | 'liveexam', chatContextContent: string, sources?: SourceItem[]): string {
     const currentTime = new Date().toISOString();
     
     if (chatContext === 'liveexam' && chatContextContent) {
@@ -187,12 +191,54 @@ Remember: Your goal is to guide learning, not provide answers. Help them discove
       }
     }
     
-    if (chatContext === 'support') {
-      return `You are a helpful customer support assistant. Be friendly, professional, and helpful. Current time: ${currentTime}.`;
+    // Combine context and sources for limited/general modes
+    const combinedContext = this.combineContextSources(chatContext, chatContextContent, sources);
+    
+    if (chatContext === 'limited') {
+      return `You are a helpful AI assistant with access to specific context information. Current time: ${currentTime}.
+
+IMPORTANT: You should primarily use the provided context information to answer questions. If the information is not available in the context, politely indicate that you don't have that specific information.
+
+${combinedContext ? `\n---\nProvided Context:\n${combinedContext}\n---\n` : ''}`;
+    } else if (chatContext === 'general') {
+      return `You are a helpful AI assistant with access to both general knowledge and specific context information. Current time: ${currentTime}.
+
+You can use your general knowledge along with any provided context information to give comprehensive and helpful answers.
+
+${combinedContext ? `\n---\nAdditional Context:\n${combinedContext}\n---\n` : ''}`;
     }
     
-    // Default general context
+    // Default fallback
     return `You are a helpful AI assistant. Be friendly, informative, and helpful. Current time: ${currentTime}.`;
+  }
+
+  private combineContextSources(
+    chatContext: 'limited' | 'general' | 'liveexam',
+    chatContextContent: string,
+    sources?: SourceItem[]
+  ): string {
+    const contextParts: string[] = [];
+    
+    // Always include chatContextContent if provided
+    if (chatContextContent && chatContextContent.trim()) {
+      contextParts.push(`Context Information:\n${chatContextContent}`);
+    }
+    
+    // Add sources only for limited and general modes (not liveexam)
+    if (sources && sources.length > 0 && chatContext !== 'liveexam') {
+      const sourceContent = sources.map((source, index) => {
+        let sourceText = `Source ${index + 1} (${source.type}):`;
+        if (source.metadata?.title) sourceText += ` ${source.metadata.title}`;
+        if (source.metadata?.url) sourceText += ` (${source.metadata.url})`;
+        if (source.metadata?.filename) sourceText += ` [${source.metadata.filename}]`;
+        sourceText += `\n${source.content}`;
+        return sourceText;
+      }).join('\n\n');
+      
+      contextParts.push(`Additional Sources:\n${sourceContent}`);
+    }
+    
+    return contextParts.join('\n\n---\n\n');
   }
 
   private generateMessageId(): string {

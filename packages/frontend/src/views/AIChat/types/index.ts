@@ -8,6 +8,7 @@ export interface Message {
   timestamp: number;
   chatContext?: string;
   chatContextContent?: string;
+  sources?: SourceItem[];
 }
 
 export interface VoiceData {
@@ -22,6 +23,18 @@ export interface ContentItem {
   type: 'text' | 'button';
   content: string;
   link?: string;
+}
+
+export interface SourceItem {
+  type: 'pdf' | 'website' | 'document' | 'api' | 'database';
+  content: string;
+  metadata?: {
+    title?: string;
+    url?: string;
+    filename?: string;
+    page?: number;
+    source?: string;
+  };
 }
 
 // Additional types for voice recording
@@ -138,8 +151,9 @@ export interface AIChatProps {
   apiEndpoint?: string;                     // External backend endpoint (existing)
   
   // Context
-  chatContext?: 'general' | 'liveexam' | 'support';
+  chatContext?: 'limited' | 'general' | 'liveexam';
   chatContextContent?: string;
+  sources?: SourceItem[];
   
   // Basic Customization
   title?: string;
@@ -195,4 +209,9 @@ export interface AIChatProps {
   onMaximize?: () => void;
   onPositionChange?: (position: { x: number; y: number }) => void;
   onThemeChange?: (theme: string) => void;
+  
+  // Metrics callbacks (always enabled)
+  onMetrics?: (metrics: any) => void;
+  organizationId?: string;
+  projectId?: string;
 }

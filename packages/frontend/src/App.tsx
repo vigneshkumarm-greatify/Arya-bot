@@ -1,10 +1,41 @@
 import { useState } from 'react';
 import AIchat from './views/AIChat/AIchat';
 import { ChatBubbleLeftIcon } from '@heroicons/react/24/outline';
+import { SourceItem } from './views/AIChat/types';
 
 function App() {
   const [showChat, setShowChat] = useState(false);
-  const [chatContext, setChatContext] = useState<'general' | 'liveexam'>('general');
+  const [chatContext, setChatContext] = useState<'limited' | 'general' | 'liveexam'>('general');
+  // Demo sources for limited and general contexts
+  const demoSources: SourceItem[] = [
+    {
+      type: 'pdf',
+      content: 'Arya Chatbot is an advanced AI assistant developed by Greatify. It supports voice messages, real-time communication, and context-aware responses. The chatbot can operate in different modes including general assistance, limited context mode, and specialized exam guidance.',
+      metadata: {
+        title: 'Arya Chatbot Documentation',
+        filename: 'arya-docs.pdf',
+        page: 1
+      }
+    },
+    {
+      type: 'website',
+      content: 'Our support team is available 24/7 to help with any technical issues. Common troubleshooting steps include: 1) Check your internet connection, 2) Clear browser cache, 3) Restart the application. For advanced issues, contact support@greatify.com',
+      metadata: {
+        title: 'Support Guidelines',
+        url: 'https://support.greatify.com/troubleshooting'
+      }
+    },
+    {
+      type: 'api',
+      content: 'Current system status: All services operational. Last updated: 2024-01-15 10:30 UTC. Active users: 1,247. Response time: 120ms average.',
+      metadata: {
+        source: 'System Status API',
+        title: 'Real-time Status'
+      }
+    }
+  ];
+  
+  const [sources] = useState<SourceItem[]>(demoSources);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-GreatifyNeutral-50 to-GreatifyNeutral-100 p-8">
@@ -19,6 +50,17 @@ function App() {
           </h2>
           
           <div className="flex gap-4 mb-8">
+            <button
+              onClick={() => setChatContext('limited')}
+              className={`px-6 py-3 rounded-xl font-medium transition-all duration-200 ${
+                chatContext === 'limited'
+                  ? 'bg-GreatifyGreen-500 text-white shadow-md'
+                  : 'bg-GreatifyNeutral-100 text-GreatifyNeutral-700 hover:bg-GreatifyNeutral-200'
+              }`}
+            >
+              Limited Context
+            </button>
+            
             <button
               onClick={() => setChatContext('general')}
               className={`px-6 py-3 rounded-xl font-medium transition-all duration-200 ${
@@ -44,12 +86,34 @@ function App() {
           
           <div className="text-GreatifyNeutral-600 mb-6">
             <p className="mb-2">
-              <strong>General Assistant:</strong> Regular AI assistant for general questions and tasks.
+              <strong>Limited Context:</strong> Uses only provided context and sources for responses.
+            </p>
+            <p className="mb-2">
+              <strong>General Assistant:</strong> Combines general knowledge with provided context sources.
             </p>
             <p>
               <strong>Live Exam Mode:</strong> Specialized assistant that provides hints and guidance without giving direct answers (Socratic method).
             </p>
           </div>
+          
+          {(chatContext === 'limited' || chatContext === 'general') && (
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold text-GreatifyNeutral-800 mb-4">
+                Demo Sources (these would be provided via props)
+              </h3>
+              <div className="bg-GreatifyNeutral-50 rounded-lg p-4 text-sm text-GreatifyNeutral-600">
+                <p className="mb-2">
+                  <strong>PDF Source:</strong> Company documentation about product features and policies
+                </p>
+                <p className="mb-2">
+                  <strong>Website Source:</strong> Knowledge base articles from support site
+                </p>
+                <p>
+                  <strong>API Source:</strong> Real-time data from internal databases
+                </p>
+              </div>
+            </div>
+          )}
           
           <button
             onClick={() => setShowChat(true)}
@@ -106,7 +170,8 @@ function App() {
             questionId: 'demo-question',
             timeRemaining: 3600,
             subject: 'Computer Science'
-          }) : ''}
+          }) : 'This is demo context content that would be provided by the parent application.'}
+          sources={chatContext !== 'liveexam' ? sources : undefined}
         />
       )}
     </div>

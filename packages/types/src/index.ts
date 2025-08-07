@@ -382,6 +382,112 @@ export type ChatEventListener<T extends keyof ChatEventMap> = (
   data: ChatEventMap[T]
 ) => void;
 
+// Multi-Source Context Types
+export interface SourceItem {
+  type: 'pdf' | 'website' | 'document' | 'api' | 'database';
+  content: string;
+  metadata?: {
+    title?: string;
+    url?: string;
+    filename?: string;
+    page?: number;
+    source?: string;
+    timestamp?: Date;
+  };
+}
+
+export type MultiSourceContextType = 'limited' | 'general' | 'liveexam';
+
+export interface MultiSourceContext {
+  contextType: MultiSourceContextType;
+  contextContent?: string;
+  sources?: SourceItem[];
+}
+
+// Enhanced Message interface for multi-source support
+export interface EnhancedMessage extends Message {
+  sources?: SourceItem[];
+  multiSourceContext?: MultiSourceContext;
+}
+
+// Metrics Types
+export interface TokenMetrics {
+  requestId: string;
+  timestamp: Date;
+  organizationId?: string;
+  projectId?: string;
+  
+  // Token breakdown
+  inputTokens: {
+    systemPrompt: number;
+    contextContent: number;
+    sources: {
+      total: number;
+      byType: Record<string, number>;
+      bySource: Array<{
+        type: string;
+        title: string;
+        tokens: number;
+      }>;
+    };
+    messageHistory: number;
+    userMessage: number;
+  };
+  outputTokens: {
+    response: number;
+  };
+  
+  // Totals
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalTokens: number;
+  
+  // Costs
+  estimatedCost: {
+    input: number;
+    output: number;
+    total: number;
+  };
+  
+  // Performance
+  latency: {
+    total: number;
+    firstToken?: number;
+  };
+  
+  // Source utilization
+  sourceUtilization: {
+    sourcesProvided: number;
+    sourcesReferencedInResponse: number;
+    utilizationRate: number;
+  };
+}
+
+export interface UsageMetrics {
+  messageType: 'greeting' | 'simple_question' | 'complex_question' | 'followup';
+  messageLength: number;
+  hasQuestionWords: boolean;
+  estimatedComplexity: 'low' | 'medium' | 'high';
+  sourcesProvided: number;
+  sourcesActuallyUsed: number;
+  sourceTypes: string[];
+}
+
+// Enhanced ChatbotConfig for multi-source support
+export interface MultiSourceChatbotConfig extends ChatbotConfig {
+  // Multi-source specific configuration
+  multiSourceContext?: MultiSourceContext;
+  sources?: SourceItem[];
+  
+  // Metrics configuration
+  enableMetrics?: boolean;
+  onMetrics?: (metrics: TokenMetrics) => void;
+  
+  // Cost monitoring
+  costThreshold?: number; // Alert when daily cost exceeds this
+  onCostAlert?: (cost: number) => void;
+}
+
 // Export all types
 export * from './storage';
 export * from './websocket';

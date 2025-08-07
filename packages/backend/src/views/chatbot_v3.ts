@@ -65,6 +65,9 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
     let chatContext: string = req.body.chat_context || 'general';
     let chatContextContent: string = req.body.chat_context_content || '';
     let messageHistory: any[] = [];
+    let sources: any[] = [];
+    let organizationId: string = req.body.organization_id || '';
+    let projectId: string = req.body.project_id || '';
     
     // Parse message history if provided
     if (req.body.message_history) {
@@ -75,6 +78,18 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
       } catch (e) {
         console.warn('Failed to parse message history:', e);
         messageHistory = [];
+      }
+    }
+
+    // Parse sources if provided
+    if (req.body.sources) {
+      try {
+        sources = typeof req.body.sources === 'string' 
+          ? JSON.parse(req.body.sources)
+          : req.body.sources;
+      } catch (e) {
+        console.warn('Failed to parse sources:', e);
+        sources = [];
       }
     }
 
@@ -97,7 +112,8 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
         chatContext,
         chatContextContent,
         messageHistory,
-        clientIP
+        clientIP,
+        sources
       );
 
       if (result.success && result.message) {
@@ -137,7 +153,10 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
         messageHistory,
         chatContext,
         chatContextContent,
-        clientIP
+        clientIP,
+        sources,
+        organizationId,
+        projectId
       );
 
       if (result.success && result.message) {
