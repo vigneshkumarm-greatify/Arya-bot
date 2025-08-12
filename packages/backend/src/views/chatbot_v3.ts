@@ -68,6 +68,7 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
     let sources: any[] = [];
     let organizationId: string = req.body.organization_id || '';
     let projectId: string = req.body.project_id || '';
+    let noReply: boolean = req.body.no_reply || false;
     
     // Parse message history if provided
     if (req.body.message_history) {
@@ -156,7 +157,8 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
         clientIP,
         sources,
         organizationId,
-        projectId
+        projectId,
+        noReply
       );
 
       if (result.success && result.message) {

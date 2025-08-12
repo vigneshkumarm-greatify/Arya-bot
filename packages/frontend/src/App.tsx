@@ -19,10 +19,10 @@ function App() {
     },
     {
       type: 'website',
-      content: 'Our support team is available 24/7 to help with any technical issues. Common troubleshooting steps include: 1) Check your internet connection, 2) Clear browser cache, 3) Restart the application. For advanced issues, contact support@greatify.com',
+      content: '',
       metadata: {
-        title: 'Support Guidelines',
-        url: 'https://support.greatify.com/troubleshooting'
+        title: 'Greatify',
+        url: 'https://www.greatify.ai/'
       }
     },
     {
@@ -167,7 +167,28 @@ function App() {
           chatContext={chatContext}
           chatContextContent={chatContext === 'liveexam' ? JSON.stringify({
             examId: 'demo-exam',
-            questionId: 'demo-question',
+            questionId: "demo-question",
+            question: `$editorvalue<div>
+            <h1>Python Challenge — Spiral Matrix</h1>
+            <br>
+            <strong>Question:</strong><br>
+            Write a function <code>spiral_matrix(n)</code> that returns an <code>n x n</code> matrix filled with the numbers from <code>1</code> to <code>n^2</code> in spiral order (clockwise).<br>
+            <br>
+            <strong>Example Input:</strong><br>
+            <code>n = 3</code><br>
+            <br>
+            <strong>Example Output:</strong><br>
+            <code>[<br>
+            &nbsp;&nbsp;[1, 2, 3],<br>
+            &nbsp;&nbsp;[8, 9, 4],<br>
+            &nbsp;&nbsp;[7, 6, 5]<br>
+            ]</code><br>
+            <br>
+            <strong>Requirements:</strong><br>
+            1. No external libraries allowed.<br>
+            2. The function should work for any <code>n &gt;= 1</code>.<br>
+            3. Your solution should aim for <code>O(n^2)</code> time complexity.<br>
+          </div>`,
             timeRemaining: 3600,
             subject: 'Computer Science'
           }) : 'This is demo context content that would be provided by the parent application.'}

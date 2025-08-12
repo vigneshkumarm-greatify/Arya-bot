@@ -12,6 +12,8 @@ import { v4 as uuidv4 } from 'uuid';
 import ImprovedVoiceRecorder from './components/ImprovedVoiceRecorder';
 import { OpenAIService } from './services/OpenAIService';
 import { Message, ContentItem, AIChatProps } from './types';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 // Default configurations
 const defaultColors = {
@@ -162,6 +164,8 @@ const AIchat: React.FC<AIChatProps> = (props) => {
   const [serviceType, setServiceType] = useState<'openai' | 'external' | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
+  const [lastContextContent, setLastContextContent] = useState<string>('');
+  const [isInitialized, setIsInitialized] = useState(false);
   
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -262,7 +266,9 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     }
   }, [openaiApiKey, aiProvider, apiEndpoint, onError]);
 
+  // Initialize chat - memoized with minimal dependencies
   const initializeChat = useCallback(() => {
+    // Fallback to default welcome message
     const getDefaultWelcomeMessage = () => {
       if (chatContext === 'liveexam') {
         return "I'm here to help you with your exam. Feel free to ask for hints or clarifications!";
@@ -288,18 +294,50 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     
     setMessages([welcomeMsg]);
     
+    // Reset context tracking for first message
+    setLastContextContent('');
+    
     // Scroll to bottom after initializing chat
     setTimeout(() => {
-      scrollToBottom(false); // Instant scroll for initial load
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({
+          behavior: 'auto',
+          block: 'end',
+        });
+      }
     }, 100);
-  }, [chatContext, chatContextContent, welcomeMessage, scrollToBottom]);
+  }, [chatContext, chatContextContent, welcomeMessage]);
 
   // Initialize with welcome message
   useEffect(() => {
-    if (serviceType && !initError) {
-      initializeChat();
+    console.log('[AIChat] Init check:', { serviceType, initError, isInitialized });
+    if (serviceType && !initError && !isInitialized) {
+      console.log('[AIChat] Initializing chat...');
+      setIsInitialized(true);
+      
+      // For live exam mode with context, auto-trigger AI analysis
+      if (chatContext === 'liveexam' && chatContextContent) {
+        console.log('[AIChat] Live exam mode - triggering AI context analysis...');
+        // Reset context tracking to ensure it's sent
+        setLastContextContent('');
+        // Send a hidden message to trigger AI analysis of the exam context
+        setTimeout(() => {
+          sendMessage('__ANALYZE_EXAM_CONTEXT__', 'text', undefined, false);
+        }, 100);
+      } else {
+        // Regular initialization with default welcome
+        initializeChat();
+      }
     }
-  }, [serviceType, initError, initializeChat]);
+  }, [serviceType, initError, isInitialized, chatContext, chatContextContent, initializeChat]);
+
+  // Reset context tracking when chatContextContent prop changes
+  useEffect(() => {
+    // Only reset if the context content actually changed from what we have stored
+    if (chatContextContent !== lastContextContent && lastContextContent !== '') {
+      setLastContextContent('');
+    }
+  }, [chatContextContent]);
 
   // Handle dragging states
   const handleStart = () => {
@@ -384,8 +422,88 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     return bars;
   };
 
-  // Typing animation exactly like ExamX
+  // Helper function to detect markdown blocks that need to be rendered as complete units
+  const isMarkdownBlock = (text: string, startIndex: number): { isBlock: boolean; endIndex: number } => {
+    const remainingText = text.slice(startIndex);
+    
+    // Table detection (starts with |)
+    if (remainingText.startsWith('|')) {
+      // Enhanced table detection - find the complete table including headers, separators, and all rows
+      const lines = remainingText.split('\n');
+      let tableEndIndex = 0;
+      let foundSeparator = false;
+      
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        
+        // If it's a table row (starts and ends with |)
+        if (line.match(/^\|.*\|$/)) {
+          tableEndIndex += lines[i].length + 1; // +1 for newline
+          
+          // Check if this is a separator line (contains only |, -, :, spaces)
+          if (line.match(/^\|[\s\-:]+\|$/)) {
+            foundSeparator = true;
+          }
+        } 
+        // If we found a separator and this line doesn't look like a table row, end the table
+        else if (foundSeparator && line.length > 0) {
+          break;
+        }
+        // If no separator found yet and this line doesn't look like a table row, not a valid table
+        else if (!foundSeparator && line.length > 0) {
+          return { isBlock: false, endIndex: startIndex };
+        }
+        // Empty line - could be end of table
+        else if (line.length === 0) {
+          tableEndIndex += lines[i].length + 1;
+          break;
+        }
+      }
+      
+      // Only consider it a table if we found at least a header and separator
+      if (foundSeparator && tableEndIndex > 0) {
+        return { isBlock: true, endIndex: startIndex + tableEndIndex - 1 }; // -1 to not include the last newline
+      }
+    }
+    
+    // Code block detection (```)
+    if (remainingText.startsWith('```')) {
+      const codeBlockMatch = remainingText.match(/^```[\s\S]*?```/);
+      if (codeBlockMatch) {
+        return { isBlock: true, endIndex: startIndex + codeBlockMatch[0].length };
+      }
+    }
+    
+    // No markdown block found
+    return { isBlock: false, endIndex: startIndex };
+  };
+
+  // Enhanced typing animation that handles markdown blocks
   const simulateTyping = (content: ContentItem[]) => {
+    // Check if content contains tables - if so, skip typing animation for better UX
+    const hasTable = content.some(item => 
+      item.type === 'text' && item.content.includes('|') && item.content.includes('---')
+    );
+    
+    if (hasTable) {
+      // Skip typing animation for tables, show content immediately
+      setMessages((prevMessages) => {
+        const newMessages = [...prevMessages];
+        const lastMessageIndex = newMessages.length - 1;
+        
+        if (newMessages[lastMessageIndex]) {
+          newMessages[lastMessageIndex] = {
+            ...newMessages[lastMessageIndex],
+            content: content,
+            isComplete: true
+          };
+        }
+        return newMessages;
+      });
+      setLoading(false);
+      return Promise.resolve();
+    }
+    
     // Calculate total content length for adaptive speed
     const totalLength = content.reduce((sum, item) => {
       return sum + (item.type === 'text' ? item.content.length : 0);
@@ -420,8 +538,18 @@ const AIchat: React.FC<AIChatProps> = (props) => {
 
           if (currentItem.type === 'text') {
             if (currentCharIndex < currentItem.content.length) {
-              // Add characters to displayed text
-              const endIndex = Math.min(currentCharIndex + charsPerInterval, currentItem.content.length);
+              // Check if we're at the start of a markdown block
+              const blockCheck = isMarkdownBlock(currentItem.content, currentCharIndex);
+              
+              let endIndex: number;
+              if (blockCheck.isBlock) {
+                // Add the entire markdown block at once
+                endIndex = blockCheck.endIndex;
+              } else {
+                // Add characters normally
+                endIndex = Math.min(currentCharIndex + charsPerInterval, currentItem.content.length);
+              }
+              
               const newChars = currentItem.content.slice(currentCharIndex, endIndex);
               displayedText += newChars;
               currentCharIndex = endIndex;
@@ -509,7 +637,7 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     message?: string,
     messageType: 'text' | 'voice' = 'text',
     voiceData?: { audioBlob: Blob; duration: number; messageId: string },
-    _noReply: boolean = false
+    noReply: boolean = false
   ) => {
     // For voice messages, loading and message handling is done elsewhere
     if (messageType === 'voice' && voiceData) {
@@ -528,12 +656,30 @@ const AIchat: React.FC<AIChatProps> = (props) => {
       setLoading(true);
 
       try {
+        // For voice messages, always send context content in live exam mode
+        const shouldSendContextContent = chatContext === 'liveexam' || (chatContextContent !== lastContextContent);
+        const contextContentToSend = shouldSendContextContent ? chatContextContent : '';
+        
+        // Debug logging for context handling (voice message)
+        console.log('[AIChat] Voice message context handling:', {
+          chatContext,
+          shouldSendContextContent,
+          currentContextContent: chatContextContent?.substring(0, 50) + '...',
+          lastContextContent: lastContextContent?.substring(0, 50) + '...',
+          contextContentToSend: contextContentToSend?.substring(0, 50) + '...'
+        });
+        
+        // Update last context content if it changed and not in live exam
+        if (shouldSendContextContent && chatContext !== 'liveexam') {
+          setLastContextContent(chatContextContent);
+        }
+        
         // Simulate voice message API call
         const formData = new FormData();
         formData.append('message', voiceData.audioBlob, `voice_${voiceData.messageId}.webm`);
         formData.append('duration', voiceData.duration.toString());
         formData.append('chat_context', chatContext);
-        formData.append('chat_context_content', chatContextContent);
+        formData.append('chat_context_content', contextContentToSend);
         formData.append('message_history', JSON.stringify(messages.slice(-5)));
 
         const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/chat_bot_v3/${uuidv4()}`, {
@@ -599,35 +745,57 @@ const AIchat: React.FC<AIChatProps> = (props) => {
       typingIntervalRef.current = null;
     }
 
-    const userMessage: Message = {
-      id: uuidv4(),
-      type: 'user',
-      content: [{
-        type: 'text',
-        content: input.trim()
-      }],
-      isComplete: true,
-      timestamp: Date.now(),
-      chatContext: chatContext,
-      chatContextContent: chatContextContent,
-      sources: sources
-    };
+    // Check if this is the special exam context analysis message
+    const isExamContextAnalysis = messageText === '__ANALYZE_EXAM_CONTEXT__';
+    
+    // For noReply messages or exam context analysis, don't add user message
+    if (!noReply && !isExamContextAnalysis) {
+      // Normal messages - show both user and assistant messages
+      const userMessage: Message = {
+        id: uuidv4(),
+        type: 'user',
+        content: [{
+          type: 'text',
+          content: messageText
+        }],
+        isComplete: true,
+        timestamp: Date.now(),
+        chatContext: chatContext,
+        chatContextContent: chatContextContent,
+        sources: sources
+      };
 
-    // Add assistant message placeholder immediately to show loading dots
-    const assistantPlaceholder: Message = {
-      id: uuidv4(),
-      type: 'assistant',
-      content: [], // Empty content will show loading dots
-      isComplete: false,
-      timestamp: Date.now(),
-      chatContext: chatContext,
-      chatContextContent: chatContextContent,
-      sources: sources
-    };
+      // Add assistant message placeholder immediately to show loading dots
+      const assistantPlaceholder: Message = {
+        id: uuidv4(),
+        type: 'assistant',
+        content: [], // Empty content will show loading dots
+        isComplete: false,
+        timestamp: Date.now(),
+        chatContext: chatContext,
+        chatContextContent: chatContextContent,
+        sources: sources
+      };
 
-    setMessages(prev => [...prev, userMessage, assistantPlaceholder]);
-    setInput('');
-    setLoading(true);
+      setMessages(prev => [...prev, userMessage, assistantPlaceholder]);
+      setInput('');
+      setLoading(true);
+    } else if (isExamContextAnalysis) {
+      // For exam context analysis, only add assistant placeholder
+      const assistantPlaceholder: Message = {
+        id: uuidv4(),
+        type: 'assistant',
+        content: [], // Empty content will show loading dots
+        isComplete: false,
+        timestamp: Date.now(),
+        chatContext: chatContext,
+        chatContextContent: chatContextContent,
+        sources: sources
+      };
+
+      setMessages(prev => [...prev, assistantPlaceholder]);
+      setLoading(true);
+    }
 
     // Immediately scroll to bottom when user sends a message
     setTimeout(() => {
@@ -635,19 +803,40 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     }, 100);
 
     try {
+      // For exam context analysis or live exam mode, always send context content
+      // For regular messages, only send if content has changed
+      const shouldSendContextContent = isExamContextAnalysis || chatContext === 'liveexam' || (chatContextContent !== lastContextContent);
+      const contextContentToSend = shouldSendContextContent ? chatContextContent : '';
+      
+      // Debug logging for context handling
+      console.log('[AIChat] Context handling:', {
+        isExamContextAnalysis,
+        chatContext,
+        shouldSendContextContent,
+        currentContextContent: chatContextContent?.substring(0, 50) + '...',
+        lastContextContent: lastContextContent?.substring(0, 50) + '...',
+        contextContentToSend: contextContentToSend?.substring(0, 50) + '...'
+      });
+      
+      // Update last context content if it changed and not in live exam mode
+      if (shouldSendContextContent && !isExamContextAnalysis && chatContext !== 'liveexam') {
+        setLastContextContent(chatContextContent);
+      }
+      
       const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/chat_bot_v3/${uuidv4()}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: input.trim(),
+          message: messageText,
           chat_context: chatContext,
-          chat_context_content: chatContextContent,
+          chat_context_content: contextContentToSend,
           message_history: messages.slice(-5), // Last 5 messages for context
           sources: sources,
           organization_id: organizationId,
-          project_id: projectId
+          project_id: projectId,
+          no_reply: noReply // Add noReply flag
         }),
       });
 
@@ -677,6 +866,9 @@ const AIchat: React.FC<AIChatProps> = (props) => {
         if (onMetrics && result.metrics) {
           onMetrics(result.metrics);
         }
+      } else if (result.success && noReply) {
+        // NoReply case - just finish, no UI updates needed
+        setLoading(false);
       } else {
         setLoading(false);
         throw new Error(result.error || 'Failed to get response');
@@ -896,9 +1088,12 @@ const AIchat: React.FC<AIChatProps> = (props) => {
     setLoading(false);
     setPlaying(null);
     setPlayProgress({});
-
-    // Re-initialize with welcome message
-    initializeChat();
+    
+    // Reset context tracking to allow fresh context to be sent
+    setLastContextContent('');
+    
+    // Reset initialization flag to allow re-initialization
+    setIsInitialized(false);
     
     // Scroll to bottom after clearing messages
     setTimeout(() => {
@@ -1113,15 +1308,51 @@ const AIchat: React.FC<AIChatProps> = (props) => {
                                   </div>
                                 </div>
                               ) : (
-                                <div className="whitespace-pre-line">
+                                <div>
                                   {message.content.map((item, itemIndex) => (
                                     <React.Fragment key={itemIndex}>
                                       {item.type === 'text' && (
-                                        <span
-                                          dangerouslySetInnerHTML={{
-                                            __html: item.content,
-                                          }}
-                                        />
+                                        <div className="prose-reset">
+                                          <ReactMarkdown 
+                                            remarkPlugins={[remarkGfm]}
+                                            components={{
+                                              h1: ({children}) => <h1 className="text-2xl font-bold mt-2 mb-1">{children}</h1>,
+                                              h2: ({children}) => <h2 className="text-xl font-bold mt-2 mb-1">{children}</h2>,
+                                              h3: ({children}) => <h3 className="text-lg font-semibold mt-1.5 mb-1">{children}</h3>,
+                                              p: ({children}) => <p className="mb-1.5 leading-relaxed">{children}</p>,
+                                              ul: ({children}) => <ul className="list-disc ml-4 mb-1.5 space-y-0.5">{children}</ul>,
+                                              ol: ({children}) => <ol className="list-decimal ml-4 mb-1.5 space-y-0.5">{children}</ol>,
+                                              li: ({children}) => <li className="mb-0">{children}</li>,
+                                              strong: ({children}) => <strong className="font-semibold">{children}</strong>,
+                                              em: ({children}) => <em className="italic">{children}</em>,
+                                              code: ({children, className}) => {
+                                                const isInline = !className;
+                                                return isInline ? (
+                                                  <code className="px-1 py-0.5 bg-gray-100 rounded text-sm font-mono">{children}</code>
+                                                ) : (
+                                                  <code className="block p-2 bg-gray-100 rounded-lg overflow-x-auto my-1 text-sm font-mono">{children}</code>
+                                                );
+                                              },
+                                              pre: ({children}) => <pre className="overflow-x-auto">{children}</pre>,
+                                              blockquote: ({children}) => (
+                                                <blockquote className="border-l-4 border-gray-300 pl-4 my-1 italic text-gray-700">
+                                                  {children}
+                                                </blockquote>
+                                              ),
+                                              table: ({children}) => (
+                                                <table className="my-2 w-full border-collapse border-2 border-gray-400 rounded-lg overflow-hidden shadow-sm">
+                                                  {children}
+                                                </table>
+                                              ),
+                                              thead: ({children}) => <thead className="bg-gray-100 border-b-2 border-gray-400">{children}</thead>,
+                                              tr: ({children}) => <tr className="border-b border-gray-300 hover:bg-gray-50">{children}</tr>,
+                                              th: ({children}) => <th className="text-left p-3 font-bold text-gray-800 border-r border-gray-300 last:border-r-0">{children}</th>,
+                                              td: ({children}) => <td className="p-3 border-r border-gray-300 last:border-r-0 text-gray-700">{children}</td>,
+                                            }}
+                                          >
+                                            {item.content}
+                                          </ReactMarkdown>
+                                        </div>
                                       )}
                                       {item.type === 'button' && (
                                         <a
