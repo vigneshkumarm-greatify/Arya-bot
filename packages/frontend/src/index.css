@@ -31,7 +31,6 @@ body {
   font-feature-settings: 'kern' !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
   background-color: white;
 }
 
@@ -114,6 +113,10 @@ code {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.greenGradient {
+  background: linear-gradient(to right, #00dc46 0%, #00c13d 100%);
 }
 
 .message-fade-in {
