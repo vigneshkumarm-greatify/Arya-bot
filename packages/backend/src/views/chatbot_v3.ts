@@ -62,7 +62,7 @@ router.post('/chat_bot_v3/:id', upload.single('message'), async (req: Request, r
     
     // Get request data
     let message: string = '';
-    let chatContext: string = req.body.chat_context || 'general';
+    let chatContext: 'limited' | 'general' | 'liveexam' = (req.body.chat_context as 'limited' | 'general' | 'liveexam') || 'general';
     let chatContextContent: string = req.body.chat_context_content || '';
     let messageHistory: any[] = [];
     let sources: any[] = [];

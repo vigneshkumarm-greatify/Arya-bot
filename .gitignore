@@ -114,3 +114,22 @@ dist
 
 # Vercel
 .vercel
+
+# Database files
+*.sqlite
+*.db
+*.sql.backup
+
+# Supabase local
+supabase/.temp/
+supabase/functions/.verify/
+supabase/seed.sql
+
+# Documentation backups
+*.md.backup
+*.md.bak
+
+# Archive files
+*.zip
+*.tar.gz
+*.rar

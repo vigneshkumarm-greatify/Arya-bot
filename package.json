@@ -15,7 +15,13 @@
     "test": "lerna run test",
     "bootstrap": "lerna bootstrap",
     "publish": "lerna publish",
-    "version": "lerna version"
+    "version": "lerna version",
+    "dev:portal": "npm run dev --workspace=packages/portal",
+    "dev:backend": "npm run dev --workspace=packages/backend",
+    "dev:frontend": "npm run dev --workspace=packages/frontend",
+    "build:portal": "npm run build --workspace=packages/portal",
+    "build:backend": "npm run build --workspace=packages/backend",
+    "build:frontend": "npm run build --workspace=packages/frontend"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^6.0.0",
@@ -41,5 +47,10 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/yourcompany/ai-chatbot"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0"
   }
 }
